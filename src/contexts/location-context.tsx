@@ -12,10 +12,14 @@ interface LocationContextValue {
   setRadius: (miles: number) => void;
 }
 
+const DEFAULT_RADIUS_MILES = 5;
+const LEGACY_DEFAULT_RADIUS_MILES = 10;
+const STORAGE_VERSION = 2;
+
 const LocationContext = createContext<LocationContextValue>({
   lat: null,
   lng: null,
-  radiusMiles: 10,
+  radiusMiles: DEFAULT_RADIUS_MILES,
   isLoaded: false,
   setLocation: () => {},
   setRadius: () => {},
@@ -29,7 +33,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
   const { data: session } = useSession();
   const [lat, setLat] = useState<number | null>(null);
   const [lng, setLng] = useState<number | null>(null);
-  const [radiusMiles, setRadiusMiles] = useState(10);
+  const [radiusMiles, setRadiusMiles] = useState(DEFAULT_RADIUS_MILES);
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
@@ -47,9 +51,14 @@ export function LocationProvider({ children }: { children: ReactNode }) {
       const saved = localStorage.getItem("newbirds-location");
       if (saved) {
         const parsed = JSON.parse(saved);
+        if ((parsed.v ?? 1) < STORAGE_VERSION) {
+          if (parsed.radiusMiles === LEGACY_DEFAULT_RADIUS_MILES) parsed.radiusMiles = DEFAULT_RADIUS_MILES;
+          parsed.v = STORAGE_VERSION;
+          localStorage.setItem("newbirds-location", JSON.stringify(parsed));
+        }
         setLat(parsed.lat ?? null);
         setLng(parsed.lng ?? null);
-        setRadiusMiles(parsed.radiusMiles ?? 10);
+        setRadiusMiles(parsed.radiusMiles ?? DEFAULT_RADIUS_MILES);
       }
       setIsLoaded(true);
     }
@@ -67,7 +76,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
         });
       } else {
         const saved = JSON.parse(localStorage.getItem("newbirds-location") ?? "{}");
-        localStorage.setItem("newbirds-location", JSON.stringify({ ...saved, lat: newLat, lng: newLng }));
+        localStorage.setItem("newbirds-location", JSON.stringify({ ...saved, v: STORAGE_VERSION, lat: newLat, lng: newLng }));
       }
     },
     [session],
@@ -84,7 +93,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
         });
       } else {
         const saved = JSON.parse(localStorage.getItem("newbirds-location") ?? "{}");
-        localStorage.setItem("newbirds-location", JSON.stringify({ ...saved, radiusMiles: miles }));
+        localStorage.setItem("newbirds-location", JSON.stringify({ ...saved, v: STORAGE_VERSION, radiusMiles: miles }));
       }
     },
     [session],

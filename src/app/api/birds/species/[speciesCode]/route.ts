@@ -12,8 +12,8 @@ import type { EBirdObservation, EBirdChecklist } from "@/lib/ebird/types";
 const QuerySchema = z.object({
   lat: z.coerce.number().min(-90).max(90),
   lng: z.coerce.number().min(-180).max(180),
-  radiusMiles: z.coerce.number().min(1).max(25).default(10),
-  back: z.coerce.number().min(1).max(30).default(7),
+  radiusMiles: z.coerce.number().min(1).max(25).default(5),
+  back: z.coerce.number().min(1).max(30).default(3),
   subIds: z.string().optional(),
 });
 

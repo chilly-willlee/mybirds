@@ -59,11 +59,10 @@ interface SpeciesDetail {
 
 interface BirdCardProps {
   bird: ScoredObservation;
-  showUserStats?: boolean;
   back?: number;
 }
 
-export function BirdCard({ bird, showUserStats = false, back = 7 }: BirdCardProps) {
+export function BirdCard({ bird, back = 3 }: BirdCardProps) {
   const { lat, lng, radiusMiles } = useLocation();
   const [showDetail, setShowDetail] = useState(false);
   const [detail, setDetail] = useState<SpeciesDetail | null>(null);
@@ -123,20 +122,9 @@ export function BirdCard({ bird, showUserStats = false, back = 7 }: BirdCardProp
 
         {/* Line 4: Stats */}
         <p className="flex text-sm text-slate min-w-0">
-          <span className="flex-shrink-0 whitespace-nowrap">Last seen: {formatRelativeDate(bird.obsDt)} · {distanceMi} mi away ·</span>
+          <span className="flex-shrink-0 whitespace-nowrap">{distanceMi} mi away ·</span>
           <span className="truncate ml-1">{bird.locName}</span>
         </p>
-
-        {/* Line 5: Your sightings (logged-in only) */}
-        {showUserStats && (
-          <p className="text-sm text-slate">
-            {bird.userObservationCount === 0
-              ? "I've seen: never"
-              : bird.userObservationCount === 1
-              ? "I've seen: 1 time"
-              : `I've seen: ${bird.userObservationCount} times`}
-          </p>
-        )}
 
         {/* Checklist link */}
         {(bird.subId ?? bird.allSubIds[0]) && (

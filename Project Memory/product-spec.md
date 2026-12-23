@@ -43,12 +43,12 @@ A paginated list (20 per page, "Show more" button) of relatively rare birds rece
 **Location bar** (appears above the bird list, visible to all users):
 - **Use My Location**: One-click button that triggers browser geolocation
 - **ZIP code**: Text input + "Go" button to set location by ZIP code
-- **Search radius**: Slider (1–25 mi, default 10 mi) — displayed inline with the above on tablet/desktop; wraps to a second row on mobile
+- **Search radius**: Slider (1–25 mi, default 5 mi) — displayed inline with the above on tablet/desktop; wraps to a second row on mobile
 
 **Controls**:
 - **Search**: Text input + **"Search" button** — pressing the button triggers a fresh scored-birds fetch filtered by species name. Typing alone does not trigger a fetch. Clearing the field and pressing Search returns the full unfiltered list.
 - **Sort**: Score (default), Distance, Date, Alphabetical
-- **Lookback**: 1 day, 3 days, 7 days (max)
+- **Lookback**: 1 day, 3 days (default), 7 days (max)
 
 All controls appear on the same row (wrapping on mobile).
 
@@ -61,8 +61,7 @@ All controls appear on the same row (wrapping on mobile).
 | Name | Common name (linked to eBird species page) followed by scientific name in italics in parentheses — e.g., `Varied Thrush (Ixoreus naevius)` |
 | Tags | One or more reason tags explaining why this bird is notable (see [Rarity Scoring](#rarity-scoring)). Omitted if no tags. |
 | Photos | Up to 3 thumbnails sourced from the checklists referenced by this entry. Each thumbnail links to its originating checklist. Omitted if no photos. |
-| Stats | `Last seen: [relative time] · [distance] mi away · [location]` — e.g., `Last seen: 3 hours ago · 8 mi away · Tilden Regional Park`. Relative time: "Just now" (< 1h), "X hours ago" (< 24h), "Yesterday", "X days ago" (< 7d), or short date. Location name is truncated with CSS ellipsis to prevent the line from wrapping. |
-| My sightings | `I've seen: never`, `I've seen: 1 time`, or `I've seen: [N] times` — logged-in users only |
+| Stats | `[distance] mi away · [location]` — e.g., `8 mi away · Tilden Regional Park`. Location name is truncated with CSS ellipsis to prevent the line from wrapping. (The "Last seen" relative time and the "I've seen: N times" line are hidden: they were unreliable.) |
 | CTA | "Show recent sightings" link that expands the Species Detail section inline |
 
 **Species Detail** (inline, below the card entry, loaded on demand):
@@ -97,13 +96,12 @@ The logged-out landing page displays the Birds for Me list (see [All Users](#1-a
 
 #### Birds for Me (Logged-In)
 
-Logged-in users see the same Birds for Me list as logged-out users (see [All Users](#1-all-users)), with one addition: species not on the user's life list are tagged as **"Lifer"** and receive the highest rarity score weight. The display also shows how many times the logged-in user has personally observed each species.
+Logged-in users see the same Birds for Me list as logged-out users (see [All Users](#1-all-users)), with one addition: species not on the user's life list are tagged as **"Lifer"** and receive the highest rarity score weight. (The "I've seen: N times" personal sighting count is currently hidden: it was unreliable.)
 
 **Additional Species Entry Lines (Logged-In)**:
 | Line | Content |
 |------|---------|
 | Lifer tag | "Lifer" reason tag added to the tags line if species is not on the user's life list |
-| My sightings | `I've seen: never`, `I've seen: 1 time`, or `I've seen: [N] times` — displayed between the stats line and the "Show details" CTA |
 
 #### Life List Screen
 
@@ -215,7 +213,7 @@ Each species entry displays one or more **reason tags**:
 │  │ Varied Thrush (Ixoreus naevius) │    │
 │  │ 🏷 Rare in this region          │    │
 │  │ [photo] [photo]                 │    │
-│  │ Last seen: Today · 8 mi ·        │    │
+│  │ 8 mi away · Tilden Park          │    │
 │  │   Tilden Regional Park          │    │
 │  │ Show recent sightings           │    │
 │  └─────────────────────────────────┘    │

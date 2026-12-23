@@ -17,7 +17,7 @@ export async function getUserSettings(userId: string) {
   return {
     lat: user?.lat ?? null,
     lng: user?.lng ?? null,
-    radiusMiles: user?.radiusMiles ?? 10,
+    radiusMiles: user?.radiusMiles ?? 5,
   };
 }
 

@@ -95,6 +95,8 @@ src/app/api/
 - **No user life list endpoint**: Life list imported via CSV upload
 - **50km radius cap**: App max 25mi (~40km) stays within API limit; no geo-tiling needed
 - **30-day lookback max**: `back` parameter capped at 30
+- **Defaults (perf)**: `back` = 3 days and `radiusMiles` = 5 in UI, all `/api/birds/*` zod schemas, `users.radius_miles` column default, and `getUserSettings` fallback. Smaller window/radius = fewer eBird results and faster loads.
+- **Radius default migration**: Users with the old default (10) were moved to 5 via a one-off SQL `UPDATE`. Logged-out localStorage (`newbirds-location`) carries a version `v: 2`; on load, v1 entries with `radiusMiles: 10` are rewritten to 5. Schema changes are applied with `drizzle-kit push` (the `drizzle/` migration snapshots are stale — don't use `generate`/`migrate`).
 
 ### Life List CSV Import Strategy
 

@@ -12,14 +12,14 @@ type SortOption = "score" | "distance" | "date" | "alpha";
 
 const PAGE_SIZE = 20;
 
-export function LandingBirds({ isLoggedIn }: { isLoggedIn: boolean }) {
+export function LandingBirds() {
   const { lat, lng, radiusMiles, setLocation, setRadius } = useLocation();
   const geo = useGeolocation();
   const [birds, setBirds] = useState<ScoredObservation[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sort, setSort] = useState<SortOption>("score");
-  const [back, setBack] = useState(7);
+  const [back, setBack] = useState(3);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const [zipCode, setZipCode] = useState("");
@@ -184,7 +184,7 @@ export function LandingBirds({ isLoggedIn }: { isLoggedIn: boolean }) {
           ) : (
             <div className="space-y-3">
               {visible.map((bird) => (
-                <BirdCard key={bird.speciesCode} bird={bird} showUserStats={isLoggedIn} back={back} />
+                <BirdCard key={bird.speciesCode} bird={bird} back={back} />
               ))}
               {visibleCount < sorted.length && (
                 <button

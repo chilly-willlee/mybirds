@@ -55,6 +55,11 @@
 - **App icon**: Flying heron silhouette (golden on forest green) — `src/app/icon.svg`; auto-used by Next.js App Router as browser tab icon.
 - **GitHub**: Source at https://github.com/chilly-willlee/mybirds (all commits pushed).
 
+### Performance Defaults (Dec 2026)
+- **Lookback default 7 → 3 days** (UI + API; API fallback was 14).
+- **Radius default 10 → 5 mi** (UI, API, DB column default, localStorage + existing users migrated from 10 → 5).
+- **Bird card**: hid "Last seen: [relative time]" and "I've seen: N times" (unreliable); removed unused `showUserStats` / `isLoggedIn` props.
+
 ## What's Next
 - Monitor production for bugs from real usage
 - Gather beta feedback

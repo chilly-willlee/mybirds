@@ -15,7 +15,7 @@ export function BirdsForYou() {
   const [birds, setBirds] = useState<ScoredObservation[]>([]);
   const [loading, setLoading] = useState(true);
   const [sort, setSort] = useState<SortOption>("score");
-  const [back, setBack] = useState(7);
+  const [back, setBack] = useState(3);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [search, setSearch] = useState("");
   const [activeSearch, setActiveSearch] = useState("");
@@ -110,7 +110,7 @@ export function BirdsForYou() {
       ) : (
         <div className="space-y-3">
           {visible.map((bird) => (
-            <BirdCard key={bird.speciesCode} bird={bird} showUserStats back={back} />
+            <BirdCard key={bird.speciesCode} bird={bird} back={back} />
           ))}
           {visibleCount < sorted.length && (
             <button

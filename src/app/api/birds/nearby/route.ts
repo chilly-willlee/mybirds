@@ -10,8 +10,8 @@ import type { EBirdObservation } from "@/lib/ebird/types";
 const QuerySchema = z.object({
   lat: z.coerce.number().min(-90).max(90),
   lng: z.coerce.number().min(-180).max(180),
-  radiusMiles: z.coerce.number().min(1).max(25).default(10),
-  back: z.coerce.number().min(1).max(30).default(14),
+  radiusMiles: z.coerce.number().min(1).max(25).default(5),
+  back: z.coerce.number().min(1).max(30).default(3),
 });
 
 export async function GET(request: NextRequest) {

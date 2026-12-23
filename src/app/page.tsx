@@ -16,7 +16,7 @@ export default async function Home() {
           <p className="text-slate text-sm mt-1">Interesting birds seen nearby</p>
         </div>
 
-        <LandingBirds isLoggedIn={!!session} />
+        <LandingBirds />
 
         {!session && (
           <div className="bg-forest text-white rounded-lg p-6 mt-6 text-center">
