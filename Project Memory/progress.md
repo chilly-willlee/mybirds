@@ -76,6 +76,5 @@
 - Rate limiter is in-memory (resets on server restart); fine for MVP
 - Photos API depends on undocumented Macaulay Library search endpoint; may break if API changes
 - `mergeLastSeenData` uses explicit SELECT → UPDATE → INSERT (not `onConflictDoUpdate`) due to Drizzle ORM requiring a unique CONSTRAINT (not just `uniqueIndex`) for conflict resolution
-- Git remote URL in `.git/config` embeds an expired GitHub token; push with `gh` credentials or reset the remote to the plain HTTPS URL
 - Partial `DATABASE_URL` and `AUTH_SECRET` prefixes were exposed in a local session transcript on 2026-12-23; consider rotating
 - Chrome shows "Dangerous site" warning for mybirds.app (Google Safe Browsing false positive on new domain; review submitted)
