@@ -68,6 +68,11 @@
 - Fixed bug: "My Location" previously only worked when no location was saved; now every click applies (tracked via `fixCount` in `useGeolocation`) and the ZIP updates to match.
 - No saved location → field stays blank.
 
+### Last Seen Consistency Fix (Dec 2026)
+- Bug: card said "Last seen 18 hours ago" while "Show recent sightings" listed a sighting from 3 hours ago. Cause: card list cached up to 30 min + fetched once at page load; sightings list fetched fresh; the newer checklist was submitted to eBird after the card snapshot.
+- Fix: card updates to the newest sighting once the sightings list loads.
+- Fixed species-route cache TTL units bug (`30 * 60` passed as ms = 1.8 s): now `CACHE_TTL.observations` (30 min). Repeat opens are served from cache (~10 ms vs ~0.5 s).
+
 ### Deployment Incident (2026-12-23)
 - **Cause**: Vercel project had lost `EBIRD_API_KEY`, `DATABASE_URL`, `AUTH_SECRET`, `AUTH_RESEND_KEY` (only `AUTH_EMAIL_FROM` + `AUTH_URL` remained). Older deployments kept working because env vars are baked in at build time; any new build got none of them.
 - **Impact**: ~3 min of 500s after promoting the new build. Domains were re-pointed to the April deployment (`b2dpm4d9k`) with `vercel alias set`; `vercel rollback` is limited to one deployment back on Hobby.

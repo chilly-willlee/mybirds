@@ -73,7 +73,10 @@ export function BirdCard({ bird, back = 3 }: BirdCardProps) {
   const [detail, setDetail] = useState<SpeciesDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
 
-  const distanceMi = Math.round(bird.distanceMiles);
+  const newest = detail?.checklists[0];
+  const latest = newest && newest.obsDt > bird.obsDt
+    ? { obsDt: newest.obsDt, distanceMi: newest.distanceMiles, locName: newest.locName, subId: newest.subId }
+    : { obsDt: bird.obsDt, distanceMi: Math.round(bird.distanceMiles), locName: bird.locName, subId: bird.subId ?? bird.allSubIds[0] };
 
   const primarySubId = bird.subId ?? bird.allSubIds[0];
   const fillSubIds = bird.allSubIds.filter((id) => id !== primarySubId);
@@ -127,14 +130,14 @@ export function BirdCard({ bird, back = 3 }: BirdCardProps) {
 
         {/* Line 4: Stats */}
         <p className="flex text-sm text-slate min-w-0">
-          <span className="flex-shrink-0 whitespace-nowrap">Last seen {formatLastSeen(bird.obsDt)}, {distanceMi} mi away ·</span>
-          <span className="truncate ml-1">{bird.locName}</span>
+          <span className="flex-shrink-0 whitespace-nowrap">Last seen {formatLastSeen(latest.obsDt)}, {latest.distanceMi} mi away ·</span>
+          <span className="truncate ml-1">{latest.locName}</span>
         </p>
 
         {/* Checklist link */}
-        {(bird.subId ?? bird.allSubIds[0]) && (
+        {latest.subId && (
           <a
-            href={`https://ebird.org/checklist/${bird.subId ?? bird.allSubIds[0]}`}
+            href={`https://ebird.org/checklist/${latest.subId}`}
             target="_blank"
             rel="noopener noreferrer"
             className="block text-sm text-forest hover:text-forest-light hover:underline hover:underline-offset-2 font-medium transition-colors"

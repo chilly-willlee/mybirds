@@ -17,8 +17,6 @@ const QuerySchema = z.object({
   subIds: z.string().optional(),
 });
 
-const SPECIES_CACHE_TTL = 30 * 60;
-
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ speciesCode: string }> },
@@ -45,7 +43,7 @@ export async function GET(
   let obs = await cache.get<EBirdObservation[]>(cacheKey);
   if (!obs) {
     obs = await getRecentNearbySpeciesObservations(client, speciesCode, { lat, lng, dist: distKm, back, includeProvisional: true });
-    await cache.set(cacheKey, obs, SPECIES_CACHE_TTL);
+    await cache.set(cacheKey, obs, CACHE_TTL.observations);
   }
 
   const sorted = obs

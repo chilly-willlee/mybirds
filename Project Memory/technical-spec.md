@@ -96,6 +96,8 @@ src/app/api/
 - **50km radius cap**: App max 25mi (~40km) stays within API limit; no geo-tiling needed
 - **30-day lookback max**: `back` parameter capped at 30
 - **Defaults (perf)**: `back` = 3 days and `radiusMiles` = 5 in UI, all `/api/birds/*` zod schemas, `users.radius_miles` column default, and `getUserSettings` fallback. Smaller window/radius = fewer eBird results and faster loads.
+- **Card vs. sightings consistency**: The card list is a snapshot (page load + up to 30 min server cache); eBird checklists are often submitted hours late. When "Show recent sightings" loads a newer sighting than the card's, the card's Last seen / distance / location / "View checklist" link switch to it (`bird-card.tsx`, `latest`).
+- **Cache TTLs are in milliseconds** (`cache.set(key, value, ttlMs)`); use `CACHE_TTL.*` constants rather than ad-hoc numbers.
 - **Radius default migration**: Users with the old default (10) were moved to 5 via a one-off SQL `UPDATE`. Logged-out localStorage (`newbirds-location`) carries a version `v: 2`; on load, v1 entries with `radiusMiles: 10` are rewritten to 5. Schema changes are applied with `drizzle-kit push` (the `drizzle/` migration snapshots are stale — don't use `generate`/`migrate`).
 
 ### Life List CSV Import Strategy
@@ -118,6 +120,7 @@ The parser always places the CSV date in `firstObservation`; the upload route sw
 | Taxonomy | 24 hours | `taxonomy` |
 | Hotspots | 6 hours | `hotspots:{lat2dp}:{lng2dp}:{dist}` |
 | Checklists | 24 hours | `checklist:{subId}` |
+| Species sightings | 30 min | `species:obs:{lat2dp}:{lng2dp}:{dist}:{back}:{speciesCode}` |
 | Photos | 24 hours | `photos:{subId}:{speciesCode}` |
 
 Lat/lng rounded to 2 decimal places (~1.1km) to increase cache hit rate.
