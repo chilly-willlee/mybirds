@@ -23,6 +23,11 @@ function formatRelativeDate(dateStr: string): string {
   return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
+function formatLastSeen(dateStr: string): string {
+  const text = formatRelativeDate(dateStr);
+  return text === "Just now" || text === "Yesterday" ? text.toLowerCase() : text;
+}
+
 function BirdPhotos({ subIds, speciesCode }: { subIds: string[]; speciesCode: string }) {
   const [photos, setPhotos] = useState<{ url: string; checklistUrl: string }[]>([]);
   const subIdsKey = subIds.slice(0, 5).join(",");
@@ -122,7 +127,7 @@ export function BirdCard({ bird, back = 3 }: BirdCardProps) {
 
         {/* Line 4: Stats */}
         <p className="flex text-sm text-slate min-w-0">
-          <span className="flex-shrink-0 whitespace-nowrap">{distanceMi} mi away ·</span>
+          <span className="flex-shrink-0 whitespace-nowrap">Last seen {formatLastSeen(bird.obsDt)}, {distanceMi} mi away ·</span>
           <span className="truncate ml-1">{bird.locName}</span>
         </p>
 

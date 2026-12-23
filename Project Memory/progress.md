@@ -58,7 +58,7 @@
 ### Performance Defaults (Dec 2026)
 - **Lookback default 7 → 3 days** (UI + API; API fallback was 14).
 - **Radius default 10 → 5 mi** (UI, API, DB column default, localStorage + existing users migrated from 10 → 5).
-- **Bird card**: hid "Last seen: [relative time]" and "I've seen: N times" (unreliable); removed unused `showUserStats` / `isLoggedIn` props.
+- **Bird card**: hid "I've seen: N times" (always showed "never": Life List CSV imports store count 0); removed unused `showUserStats` / `isLoggedIn` props. "Last seen" was hidden too, then restored as `Last seen [time], N mi away · [location]` (no load-time cost: `obsDt` was already in the API response).
 - **Deployed 2026-12-23** (commit d70a2bb, deployment `new-birds-g70pmlkfl`).
 
 ### ZIP Field Auto-Fill (Dec 2026)

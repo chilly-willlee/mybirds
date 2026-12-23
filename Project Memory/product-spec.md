@@ -61,7 +61,7 @@ All controls appear on the same row (wrapping on mobile).
 | Name | Common name (linked to eBird species page) followed by scientific name in italics in parentheses — e.g., `Varied Thrush (Ixoreus naevius)` |
 | Tags | One or more reason tags explaining why this bird is notable (see [Rarity Scoring](#rarity-scoring)). Omitted if no tags. |
 | Photos | Up to 3 thumbnails sourced from the checklists referenced by this entry. Each thumbnail links to its originating checklist. Omitted if no photos. |
-| Stats | `[distance] mi away · [location]` — e.g., `8 mi away · Tilden Regional Park`. Location name is truncated with CSS ellipsis to prevent the line from wrapping. (The "Last seen" relative time and the "I've seen: N times" line are hidden: they were unreliable.) |
+| Stats | `Last seen [relative time], [distance] mi away · [location]` — e.g., `Last seen 3 hours ago, 8 mi away · Tilden Regional Park`. Relative time: "just now" (< 1h), "X hours ago" (< 24h), "yesterday", "X days ago" (< 7d), or short date (`Dec 14`). Location name is truncated with CSS ellipsis to prevent the line from wrapping. (The "I've seen: N times" line is hidden: it always showed "never" because Life List CSV imports store a count of 0.) |
 | CTA | "Show recent sightings" link that expands the Species Detail section inline |
 
 **Species Detail** (inline, below the card entry, loaded on demand):
