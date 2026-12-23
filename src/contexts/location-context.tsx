@@ -1,14 +1,15 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, useCallback, useRef, type ReactNode } from "react";
 import { useSession } from "next-auth/react";
 
 interface LocationContextValue {
   lat: number | null;
   lng: number | null;
+  zip: string | null;
   radiusMiles: number;
   isLoaded: boolean;
-  setLocation: (lat: number, lng: number) => void;
+  setLocation: (lat: number, lng: number, zip?: string | null) => void;
   setRadius: (miles: number) => void;
 }
 
@@ -19,6 +20,7 @@ const STORAGE_VERSION = 2;
 const LocationContext = createContext<LocationContextValue>({
   lat: null,
   lng: null,
+  zip: null,
   radiusMiles: DEFAULT_RADIUS_MILES,
   isLoaded: false,
   setLocation: () => {},
@@ -33,6 +35,8 @@ export function LocationProvider({ children }: { children: ReactNode }) {
   const { data: session } = useSession();
   const [lat, setLat] = useState<number | null>(null);
   const [lng, setLng] = useState<number | null>(null);
+  const [zip, setZip] = useState<string | null>(null);
+  const zipLookupKey = useRef<string | null>(null);
   const [radiusMiles, setRadiusMiles] = useState(DEFAULT_RADIUS_MILES);
   const [isLoaded, setIsLoaded] = useState(false);
 
@@ -43,6 +47,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
         .then((data) => {
           if (data.lat !== null) setLat(data.lat);
           if (data.lng !== null) setLng(data.lng);
+          setZip(data.zip ?? null);
           if (data.radiusMiles) setRadiusMiles(data.radiusMiles);
           setIsLoaded(true);
         })
@@ -58,29 +63,55 @@ export function LocationProvider({ children }: { children: ReactNode }) {
         }
         setLat(parsed.lat ?? null);
         setLng(parsed.lng ?? null);
+        setZip(parsed.zip ?? null);
         setRadiusMiles(parsed.radiusMiles ?? DEFAULT_RADIUS_MILES);
       }
       setIsLoaded(true);
     }
   }, [session]);
 
-  const setLocation = useCallback(
-    (newLat: number, newLng: number) => {
-      setLat(newLat);
-      setLng(newLng);
+  const persist = useCallback(
+    (fields: Record<string, unknown>) => {
       if (session?.user) {
         fetch("/api/settings", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ lat: newLat, lng: newLng }),
+          body: JSON.stringify(fields),
         });
       } else {
         const saved = JSON.parse(localStorage.getItem("newbirds-location") ?? "{}");
-        localStorage.setItem("newbirds-location", JSON.stringify({ ...saved, v: STORAGE_VERSION, lat: newLat, lng: newLng }));
+        localStorage.setItem("newbirds-location", JSON.stringify({ ...saved, v: STORAGE_VERSION, ...fields }));
       }
     },
     [session],
   );
+
+  const setLocation = useCallback(
+    (newLat: number, newLng: number, newZip: string | null = null) => {
+      setLat(newLat);
+      setLng(newLng);
+      setZip(newZip);
+      zipLookupKey.current = null;
+      persist({ lat: newLat, lng: newLng, zip: newZip });
+    },
+    [persist],
+  );
+
+  useEffect(() => {
+    if (!isLoaded || lat === null || lng === null || zip !== null) return;
+    const key = `${lat}:${lng}`;
+    if (zipLookupKey.current === key) return;
+    zipLookupKey.current = key;
+
+    fetch(`/api/geocode?lat=${lat}&lng=${lng}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data?.zip || zipLookupKey.current !== key) return;
+        setZip(data.zip);
+        persist({ zip: data.zip });
+      })
+      .catch(() => {});
+  }, [isLoaded, lat, lng, zip, persist]);
 
   const setRadius = useCallback(
     (miles: number) => {
@@ -100,7 +131,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <LocationContext.Provider value={{ lat, lng, radiusMiles, isLoaded, setLocation, setRadius }}>
+    <LocationContext.Provider value={{ lat, lng, zip, radiusMiles, isLoaded, setLocation, setRadius }}>
       {children}
     </LocationContext.Provider>
   );

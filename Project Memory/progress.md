@@ -27,7 +27,7 @@
 - **Landing page**: Birds for You with controls (sort, days, single-observer filter), pagination (20/page)
 - **Life List page**: Tab A (My Life List — search/sort/date toggle), Tab B (Birds for You — same controls as landing)
 - **Bird cards**: Photo thumbnails (Macaulay Library), multi-checklist links, reason tags
-- **Geocode API**: ZIP → lat/lng via Nominatim (`/api/geocode`)
+- **Geocode API**: ZIP → lat/lng, and lat/lng → ZIP (reverse), via Nominatim (`/api/geocode`)
 - **Photos API**: Species thumbnails from Macaulay Library (`/api/birds/photos`)
 - **Scored birds API**: Merges recent + notable obs, scores, returns sorted results (`/api/birds/scored`)
 - **Per-species API**: Recent sightings detail with checklist list + photo counts (`/api/birds/species/[speciesCode]`)
@@ -60,6 +60,13 @@
 - **Radius default 10 → 5 mi** (UI, API, DB column default, localStorage + existing users migrated from 10 → 5).
 - **Bird card**: hid "Last seen: [relative time]" and "I've seen: N times" (unreliable); removed unused `showUserStats` / `isLoggedIn` props.
 - **Deployed 2026-12-23** (commit d70a2bb, deployment `new-birds-g70pmlkfl`).
+
+### ZIP Field Auto-Fill (Dec 2026)
+- ZIP field on Birds for Me pre-fills with the user's saved ZIP on every load.
+- ZIP saved with location: `users.zip` (nullable, added via SQL `ALTER TABLE`) for logged-in users; `zip` in `newbirds-location` localStorage for visitors.
+- If no ZIP is saved (older users, or after My Location), the location context reverse-geocodes lat/lng in the background and saves the result. This doesn't hold up the bird list.
+- Fixed bug: "My Location" previously only worked when no location was saved; now every click applies (tracked via `fixCount` in `useGeolocation`) and the ZIP updates to match.
+- No saved location → field stays blank.
 
 ### Deployment Incident (2026-12-23)
 - **Cause**: Vercel project had lost `EBIRD_API_KEY`, `DATABASE_URL`, `AUTH_SECRET`, `AUTH_RESEND_KEY` (only `AUTH_EMAIL_FROM` + `AUTH_URL` remained). Older deployments kept working because env vars are baked in at build time; any new build got none of them.

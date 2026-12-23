@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod/v4";
 import { auth } from "@/lib/auth";
-import { getUserSettings, updateUserLocation, updateUserRadius } from "@/lib/db/user-settings";
+import { getUserSettings, updateUserLocation, updateUserRadius, updateUserZip } from "@/lib/db/user-settings";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 export async function GET(request: NextRequest) {
@@ -24,6 +24,7 @@ const PatchSchema = z.object({
   lat: z.number().min(-90).max(90).optional(),
   lng: z.number().min(-180).max(180).optional(),
   radiusMiles: z.number().min(1).max(25).optional(),
+  zip: z.string().regex(/^\d{5}$/).nullable().optional(),
 });
 
 export async function PATCH(request: NextRequest) {
@@ -47,10 +48,12 @@ export async function PATCH(request: NextRequest) {
     );
   }
 
-  const { lat, lng, radiusMiles } = parsed.data;
+  const { lat, lng, radiusMiles, zip } = parsed.data;
 
   if (lat !== undefined && lng !== undefined) {
-    await updateUserLocation(session.user.id, lat, lng);
+    await updateUserLocation(session.user.id, lat, lng, zip ?? null);
+  } else if (zip) {
+    await updateUserZip(session.user.id, zip);
   }
 
   if (radiusMiles !== undefined) {

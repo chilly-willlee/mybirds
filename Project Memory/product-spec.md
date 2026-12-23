@@ -42,7 +42,7 @@ A paginated list (20 per page, "Show more" button) of relatively rare birds rece
 
 **Location bar** (appears above the bird list, visible to all users):
 - **Use My Location**: One-click button that triggers browser geolocation
-- **ZIP code**: Text input + "Go" button to set location by ZIP code
+- **ZIP code**: Text input + "Go" button to set location by ZIP code. Pre-filled on load with the user's saved ZIP; when location comes from "My Location" (or no ZIP was saved), the ZIP is looked up from the coordinates in the background. Blank if no location has been set.
 - **Search radius**: Slider (1–25 mi, default 5 mi) — displayed inline with the above on tablet/desktop; wraps to a second row on mobile
 
 **Controls**:

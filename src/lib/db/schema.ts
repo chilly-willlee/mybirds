@@ -19,6 +19,7 @@ export const users = pgTable("users", {
   image: text("image"),
   lat: real("lat"),
   lng: real("lng"),
+  zip: text("zip"),
   radiusMiles: integer("radius_miles").default(5).notNull(),
   createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { mode: "date" }).defaultNow().notNull(),

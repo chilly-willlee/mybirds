@@ -85,7 +85,7 @@ src/app/api/
     route.ts                          — GET: user's life list (sorted/filtered)
     upload/route.ts                   — POST: CSV upload → parse → DB write
   settings/route.ts                   — GET/PATCH: user location + radius
-  geocode/route.ts                    — GET: ZIP code → lat/lng via Nominatim
+  geocode/route.ts                    — GET: ?zip → lat/lng; ?lat&lng → { zip } (US only, null otherwise), via Nominatim; in-memory caches
 ```
 
 ## Key Design Decisions

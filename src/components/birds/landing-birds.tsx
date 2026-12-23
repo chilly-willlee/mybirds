@@ -13,7 +13,7 @@ type SortOption = "score" | "distance" | "date" | "alpha";
 const PAGE_SIZE = 20;
 
 export function LandingBirds() {
-  const { lat, lng, radiusMiles, setLocation, setRadius } = useLocation();
+  const { lat, lng, zip, radiusMiles, setLocation, setRadius } = useLocation();
   const geo = useGeolocation();
   const [birds, setBirds] = useState<ScoredObservation[]>([]);
   const [loading, setLoading] = useState(false);
@@ -29,10 +29,15 @@ export function LandingBirds() {
   const [activeSearch, setActiveSearch] = useState("");
 
   useEffect(() => {
-    if (geo.lat !== null && geo.lng !== null && lat === null) {
+    if (geo.fixCount > 0 && geo.lat !== null && geo.lng !== null) {
       setLocation(geo.lat, geo.lng);
     }
-  }, [geo.lat, geo.lng, lat, setLocation]);
+  }, [geo.fixCount]);
+
+  useEffect(() => {
+    setZipCode(zip ?? "");
+    setZipError(null);
+  }, [zip]);
 
   useEffect(() => {
     if (lat === null || lng === null) return;
@@ -73,7 +78,7 @@ export function LandingBirds() {
         setZipError(data.error ?? "ZIP code not found");
         return;
       }
-      setLocation(data.lat, data.lng);
+      setLocation(data.lat, data.lng, zipCode);
     } catch {
       setZipError("Lookup failed. Please try again.");
     } finally {

@@ -7,6 +7,7 @@ interface GeolocationState {
   lng: number | null;
   error: string | null;
   loading: boolean;
+  fixCount: number;
 }
 
 export function useGeolocation() {
@@ -15,6 +16,7 @@ export function useGeolocation() {
     lng: null,
     error: null,
     loading: false,
+    fixCount: 0,
   });
 
   const requestLocation = useCallback(() => {
@@ -27,12 +29,13 @@ export function useGeolocation() {
 
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        setState({
+        setState((s) => ({
           lat: position.coords.latitude,
           lng: position.coords.longitude,
           error: null,
           loading: false,
-        });
+          fixCount: s.fixCount + 1,
+        }));
       },
       (err) => {
         let message = "Unable to get your location";
