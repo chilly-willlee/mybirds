@@ -5,6 +5,7 @@ import { useLocation } from "@/contexts/location-context";
 import { Card } from "@/components/ui/card";
 import { Tag } from "@/components/ui/tag";
 import type { ScoredObservation } from "@/lib/scoring/types";
+import { fetchJson } from "@/lib/fetch-json";
 
 function formatRelativeDate(dateStr: string): string {
   const date = new Date(dateStr.includes(" ") ? dateStr.replace(" ", "T") : dateStr);
@@ -72,6 +73,7 @@ export function BirdCard({ bird, back = 3 }: BirdCardProps) {
   const [showDetail, setShowDetail] = useState(false);
   const [detail, setDetail] = useState<SpeciesDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState("Unable to load sightings.");
 
   const newest = detail?.checklists[0];
   const latest = newest && newest.obsDt > bird.obsDt
@@ -90,11 +92,12 @@ export function BirdCard({ bird, back = 3 }: BirdCardProps) {
     setShowDetail(true);
     if (!detail && lat !== null && lng !== null) {
       setDetailLoading(true);
-      fetch(
+      fetchJson<SpeciesDetail>(
         `/api/birds/species/${bird.speciesCode}?lat=${lat}&lng=${lng}&radiusMiles=${radiusMiles}&back=${back}&subIds=${bird.allSubIds.join(",")}`,
+        "Unable to load sightings.",
       )
-        .then((r) => (r.ok ? r.json() : null))
-        .then((data) => { if (data) setDetail(data); })
+        .then((data) => setDetail(data))
+        .catch((e: Error) => setDetailError(e.message))
         .finally(() => setDetailLoading(false));
     }
   }
@@ -219,7 +222,7 @@ export function BirdCard({ bird, back = 3 }: BirdCardProps) {
                 )}
               </>
             ) : (
-              <p className="text-sm text-slate">Unable to load sightings.</p>
+              <p className="text-sm text-slate">{detailError}</p>
             )}
           </div>
         )}

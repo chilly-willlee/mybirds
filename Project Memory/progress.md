@@ -73,6 +73,11 @@
 - Fix: card updates to the newest sighting once the sightings list loads.
 - Fixed species-route cache TTL units bug (`30 * 60` passed as ms = 1.8 s): now `CACHE_TTL.observations` (30 min). Repeat opens are served from cache (~10 ms vs ~0.5 s).
 
+### eBird Rate-Limit Fix (Dec 2026)
+- Bug: "Unable to load birds" after entering a new ZIP, persisting across filter changes. Cause: eBird 429s. Each new location fetched up to 200 checklists (cap set in Apr 2026), so 2–3 new locations used the 500/hour quota.
+- Fix: notable-only checklists (max 20, 5 concurrent, stop on 429); recent + notable fetched in parallel; 6 h stale fallback; 503 + clear UI message when rate limited; species route capped at 10 + 5 checklists.
+- Option not yet done: shared cache via Vercel Runtime Cache (free on Hobby: 1M reads / 200K writes per month) to replace the per-instance in-memory cache.
+
 ### Deployment Incident (2026-12-23)
 - **Cause**: Vercel project had lost `EBIRD_API_KEY`, `DATABASE_URL`, `AUTH_SECRET`, `AUTH_RESEND_KEY` (only `AUTH_EMAIL_FROM` + `AUTH_URL` remained). Older deployments kept working because env vars are baked in at build time; any new build got none of them.
 - **Impact**: ~3 min of 500s after promoting the new build. Domains were re-pointed to the April deployment (`b2dpm4d9k`) with `vercel alias set`; `vercel rollback` is limited to one deployment back on Hobby.

@@ -2,14 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod/v4";
 import { getEBirdClient, getCache } from "@/lib/ebird/singleton";
 import { getRecentNearbyObservations, getRecentNearbyNotableObservations } from "@/lib/ebird/endpoints/observations";
-import { getChecklist } from "@/lib/ebird/endpoints/checklists";
-import { CACHE_TTL, observationsCacheKey, notableCacheKey, checklistCacheKey } from "@/lib/ebird/cache";
+import { CACHE_TTL, observationsCacheKey, notableCacheKey } from "@/lib/ebird/cache";
+import { cachedWithStale, fetchChecklists, isRateLimited } from "@/lib/ebird/fetch-helpers";
 import { milesToKm } from "@/lib/geo";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { scoreObservations } from "@/lib/scoring/rarity";
 import { auth } from "@/lib/auth";
 import { getLifeList } from "@/lib/db/life-list";
-import type { EBirdObservation, EBirdChecklist } from "@/lib/ebird/types";
+import type { EBirdObservation } from "@/lib/ebird/types";
 
 const QuerySchema = z.object({
   lat: z.coerce.number().min(-90).max(90),
@@ -19,22 +19,16 @@ const QuerySchema = z.object({
   search: z.string().optional(),
 });
 
-const MAX_CHECKLIST_FETCHES = 200;
+const MAX_CHECKLIST_FETCHES = 20;
 
 async function buildChecklistData(
-  recentObs: EBirdObservation[],
   notableObs: EBirdObservation[],
   client: ReturnType<typeof getEBirdClient>,
   cache: ReturnType<typeof getCache>,
 ): Promise<{ commentSpecies: Set<string>; mediaSpecies: Set<string>; checklistSpeciesSubIds: Map<string, Map<string, string>> }> {
-  // Notable subIds first — those checklists are most valuable for scoring.
-  // Recent subIds fill remaining slots up to the cap.
-  const notableSubIds = notableObs.flatMap((o) => (o.subId ? [o.subId] : []));
-  const recentSubIds = recentObs.flatMap((o) => (o.subId ? [o.subId] : []));
-  const uniqueSubIds = Array.from(new Set([...notableSubIds, ...recentSubIds])).slice(
-    0,
-    MAX_CHECKLIST_FETCHES,
-  );
+  const subIds = Array.from(
+    new Set(notableObs.flatMap((o) => (o.subId ? [o.subId] : []))),
+  ).slice(0, MAX_CHECKLIST_FETCHES);
 
   const commentSpecies = new Set<string>();
   const mediaSpecies = new Set<string>();
@@ -42,29 +36,18 @@ async function buildChecklistData(
   // Allows non-notable species to inherit subIds from checklists they share with notable species.
   const checklistSpeciesSubIds = new Map<string, Map<string, string>>();
 
-  await Promise.all(
-    uniqueSubIds.map(async (subId) => {
-      const key = checklistCacheKey(subId);
-      let checklist = await cache.get<EBirdChecklist>(key);
-      if (!checklist) {
-        try {
-          checklist = await getChecklist(client, subId);
-          await cache.set(key, checklist, CACHE_TTL.checklists);
-        } catch {
-          return;
-        }
+  const checklists = await fetchChecklists(client, cache, subIds);
+  for (const [subId, checklist] of checklists) {
+    for (const obs of checklist.obs) {
+      if (obs.comments) commentSpecies.add(obs.speciesCode);
+      if (obs.mediaCounts && Object.values(obs.mediaCounts).some((n) => n > 0)) {
+        mediaSpecies.add(obs.speciesCode);
       }
-      for (const obs of checklist.obs) {
-        if (obs.comments) commentSpecies.add(obs.speciesCode);
-        if (obs.mediaCounts && Object.values(obs.mediaCounts).some((n) => n > 0)) {
-          mediaSpecies.add(obs.speciesCode);
-        }
-        const subIdMap = checklistSpeciesSubIds.get(obs.speciesCode) ?? new Map<string, string>();
-        subIdMap.set(subId, checklist.obsDt);
-        checklistSpeciesSubIds.set(obs.speciesCode, subIdMap);
-      }
-    }),
-  );
+      const subIdMap = checklistSpeciesSubIds.get(obs.speciesCode) ?? new Map<string, string>();
+      subIdMap.set(subId, checklist.obsDt);
+      checklistSpeciesSubIds.set(obs.speciesCode, subIdMap);
+    }
+  }
 
   return { commentSpecies, mediaSpecies, checklistSpeciesSubIds };
 }
@@ -90,23 +73,30 @@ export async function GET(request: NextRequest) {
   const client = getEBirdClient();
   const cache = getCache();
 
-  const recentKey = observationsCacheKey(lat, lng, distKm, back);
-  let recentObs = await cache.get<EBirdObservation[]>(recentKey);
-  if (!recentObs) {
-    recentObs = await getRecentNearbyObservations(client, { lat, lng, dist: distKm, back, includeProvisional: true });
-    await cache.set(recentKey, recentObs, CACHE_TTL.observations);
-  }
+  const [recentRes, notableRes] = await Promise.allSettled([
+    cachedWithStale(cache, observationsCacheKey(lat, lng, distKm, back), CACHE_TTL.observations, () =>
+      getRecentNearbyObservations(client, { lat, lng, dist: distKm, back, includeProvisional: true }),
+    ),
+    cachedWithStale(cache, notableCacheKey(lat, lng, distKm, back), CACHE_TTL.notable, () =>
+      getRecentNearbyNotableObservations(client, { lat, lng, dist: distKm, back, includeProvisional: true }),
+    ),
+  ]);
 
-  const notKey = notableCacheKey(lat, lng, distKm, back);
-  let notableObs = await cache.get<EBirdObservation[]>(notKey);
-  if (!notableObs) {
-    notableObs = await getRecentNearbyNotableObservations(client, { lat, lng, dist: distKm, back, includeProvisional: true });
-    await cache.set(notKey, notableObs, CACHE_TTL.notable);
+  if (recentRes.status === "rejected") {
+    if (isRateLimited(recentRes.reason)) {
+      return NextResponse.json(
+        { error: "eBird is limiting requests right now. Please try again in a few minutes.", code: "rate_limited" },
+        { status: 503, headers: { "Retry-After": "300" } },
+      );
+    }
+    throw recentRes.reason;
   }
+  const recentObs = recentRes.value;
+  const notableObs = notableRes.status === "fulfilled" ? notableRes.value : [];
 
   const [session, { commentSpecies, mediaSpecies, checklistSpeciesSubIds }] = await Promise.all([
     auth(),
-    buildChecklistData(recentObs, notableObs, client, cache),
+    buildChecklistData(notableObs, client, cache),
   ]);
 
   const lifeList = session?.user?.id ? await getLifeList(session.user.id) : undefined;

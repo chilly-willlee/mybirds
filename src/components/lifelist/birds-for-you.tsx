@@ -5,6 +5,7 @@ import { useLocation } from "@/contexts/location-context";
 import { BirdCard } from "@/components/birds/bird-card";
 import { Button } from "@/components/ui/button";
 import type { ScoredObservation } from "@/lib/scoring/types";
+import { fetchJson } from "@/lib/fetch-json";
 
 type SortOption = "score" | "distance" | "date" | "alpha";
 
@@ -14,6 +15,7 @@ export function BirdsForYou() {
   const { lat, lng, radiusMiles } = useLocation();
   const [birds, setBirds] = useState<ScoredObservation[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [sort, setSort] = useState<SortOption>("score");
   const [back, setBack] = useState(3);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -24,6 +26,7 @@ export function BirdsForYou() {
     if (lat === null || lng === null) return;
 
     setLoading(true);
+    setError(null);
     setVisibleCount(PAGE_SIZE);
 
     const params = new URLSearchParams({
@@ -34,9 +37,9 @@ export function BirdsForYou() {
     });
     if (activeSearch) params.set("search", activeSearch);
 
-    fetch(`/api/birds/scored?${params}`)
-      .then((r) => r.json())
-      .then((data) => setBirds(Array.isArray(data) ? data : []))
+    fetchJson<ScoredObservation[]>(`/api/birds/scored?${params}`)
+      .then((data) => setBirds(data))
+      .catch((e: Error) => setError(e.message))
       .finally(() => setLoading(false));
   }, [lat, lng, radiusMiles, back, activeSearch]);
 
@@ -101,6 +104,8 @@ export function BirdsForYou() {
             </div>
           ))}
         </div>
+      ) : error ? (
+        <p className="text-center text-red-600 py-8">{error}</p>
       ) : sorted.length === 0 ? (
         <p className="text-center text-slate py-8">
           {activeSearch

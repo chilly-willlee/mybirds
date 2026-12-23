@@ -2,12 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod/v4";
 import { getEBirdClient, getCache } from "@/lib/ebird/singleton";
 import { getRecentNearbySpeciesObservations } from "@/lib/ebird/endpoints/observations";
-import { getChecklist } from "@/lib/ebird/endpoints/checklists";
-import { observationsCacheKey, checklistCacheKey, CACHE_TTL } from "@/lib/ebird/cache";
+import { observationsCacheKey, CACHE_TTL } from "@/lib/ebird/cache";
+import { cachedWithStale, fetchChecklists, isRateLimited } from "@/lib/ebird/fetch-helpers";
 import { milesToKm } from "@/lib/geo";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { haversineDistanceMiles } from "@/lib/scoring/rarity";
-import type { EBirdObservation, EBirdChecklist } from "@/lib/ebird/types";
+import type { EBirdObservation } from "@/lib/ebird/types";
 
 const QuerySchema = z.object({
   lat: z.coerce.number().min(-90).max(90),
@@ -16,6 +16,9 @@ const QuerySchema = z.object({
   back: z.coerce.number().min(1).max(30).default(3),
   subIds: z.string().optional(),
 });
+
+const MAX_PRIMARY_CHECKLISTS = 10;
+const MAX_SUPPLEMENTARY_CHECKLISTS = 5;
 
 export async function GET(
   request: NextRequest,
@@ -40,10 +43,19 @@ export async function GET(
 
   // Primary: per-location observations from the species endpoint
   const cacheKey = `species:${observationsCacheKey(lat, lng, distKm, back)}:${speciesCode}`;
-  let obs = await cache.get<EBirdObservation[]>(cacheKey);
-  if (!obs) {
-    obs = await getRecentNearbySpeciesObservations(client, speciesCode, { lat, lng, dist: distKm, back, includeProvisional: true });
-    await cache.set(cacheKey, obs, CACHE_TTL.observations);
+  let obs: EBirdObservation[];
+  try {
+    obs = await cachedWithStale(cache, cacheKey, CACHE_TTL.observations, () =>
+      getRecentNearbySpeciesObservations(client, speciesCode, { lat, lng, dist: distKm, back, includeProvisional: true }),
+    );
+  } catch (err) {
+    if (isRateLimited(err)) {
+      return NextResponse.json(
+        { error: "eBird is limiting requests right now. Please try again in a few minutes.", code: "rate_limited" },
+        { status: 503, headers: { "Retry-After": "300" } },
+      );
+    }
+    throw err;
   }
 
   const sorted = obs
@@ -54,26 +66,14 @@ export async function GET(
 
   // Supplementary: client-provided allSubIds not already covered by species endpoint
   const supplementarySubIds = parsed.data.subIds
-    ? parsed.data.subIds.split(",").filter((id) => id && !primarySubIds.has(id))
+    ? parsed.data.subIds.split(",").filter((id) => id && !primarySubIds.has(id)).slice(0, MAX_SUPPLEMENTARY_CHECKLISTS)
     : [];
 
-  // Fetch checklists for all subIds: photo counts for primary, full data for supplementary
-  const checklistMap = new Map<string, EBirdChecklist>();
-  await Promise.all(
-    [...primarySubIds, ...supplementarySubIds].map(async (subId) => {
-      const key = checklistCacheKey(subId);
-      let checklist = await cache.get<EBirdChecklist>(key);
-      if (!checklist) {
-        try {
-          checklist = await getChecklist(client, subId);
-          await cache.set(key, checklist, CACHE_TTL.checklists);
-        } catch {
-          return;
-        }
-      }
-      checklistMap.set(subId, checklist);
-    }),
-  );
+  // Photo counts for the newest primary sightings; full data for supplementary
+  const checklistMap = await fetchChecklists(client, cache, [
+    ...[...primarySubIds].slice(0, MAX_PRIMARY_CHECKLISTS),
+    ...supplementarySubIds,
+  ]);
 
   // Build locId → location info map from primary obs (eBird checklist API no longer returns loc object)
   const locIdToInfo = new Map<string, { name: string; lat: number; lng: number }>();

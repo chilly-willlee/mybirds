@@ -7,6 +7,7 @@ import { BirdCard } from "./bird-card";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import type { ScoredObservation } from "@/lib/scoring/types";
+import { fetchJson } from "@/lib/fetch-json";
 
 type SortOption = "score" | "distance" | "date" | "alpha";
 
@@ -54,13 +55,9 @@ export function LandingBirds() {
     });
     if (activeSearch) params.set("search", activeSearch);
 
-    fetch(`/api/birds/scored?${params}`)
-      .then((r) => {
-        if (!r.ok) throw new Error("Failed to fetch birds");
-        return r.json();
-      })
+    fetchJson<ScoredObservation[]>(`/api/birds/scored?${params}`)
       .then((data) => setBirds(data))
-      .catch(() => setError("Unable to load birds. Please try again."))
+      .catch((e: Error) => setError(e.message))
       .finally(() => setLoading(false));
   }, [lat, lng, radiusMiles, back, activeSearch]);
 
