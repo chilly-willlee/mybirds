@@ -59,6 +59,13 @@
 - **Lookback default 7 → 3 days** (UI + API; API fallback was 14).
 - **Radius default 10 → 5 mi** (UI, API, DB column default, localStorage + existing users migrated from 10 → 5).
 - **Bird card**: hid "Last seen: [relative time]" and "I've seen: N times" (unreliable); removed unused `showUserStats` / `isLoggedIn` props.
+- **Deployed 2026-12-23** (commit d70a2bb, deployment `new-birds-g70pmlkfl`).
+
+### Deployment Incident (2026-12-23)
+- **Cause**: Vercel project had lost `EBIRD_API_KEY`, `DATABASE_URL`, `AUTH_SECRET`, `AUTH_RESEND_KEY` (only `AUTH_EMAIL_FROM` + `AUTH_URL` remained). Older deployments kept working because env vars are baked in at build time; any new build got none of them.
+- **Impact**: ~3 min of 500s after promoting the new build. Domains were re-pointed to the April deployment (`b2dpm4d9k`) with `vercel alias set`; `vercel rollback` is limited to one deployment back on Hobby.
+- **Fix**: Re-added the four vars from local `.env` to Production as Sensitive, then redeployed.
+- **Lessons**: Before promoting, check `vercel env ls` lists all six production vars, then check the deployment's own URL. Domains had stopped auto-assigning from Apr–Dec 2026, so pushes to `main` had not reached production. After the redeploy, auto-assign worked again. Confirm with `vercel alias ls`.
 
 ## What's Next
 - Monitor production for bugs from real usage
@@ -69,4 +76,6 @@
 - Rate limiter is in-memory (resets on server restart); fine for MVP
 - Photos API depends on undocumented Macaulay Library search endpoint; may break if API changes
 - `mergeLastSeenData` uses explicit SELECT → UPDATE → INSERT (not `onConflictDoUpdate`) due to Drizzle ORM requiring a unique CONSTRAINT (not just `uniqueIndex`) for conflict resolution
+- Git remote URL in `.git/config` embeds an expired GitHub token; push with `gh` credentials or reset the remote to the plain HTTPS URL
+- Partial `DATABASE_URL` and `AUTH_SECRET` prefixes were exposed in a local session transcript on 2026-12-23; consider rotating
 - Chrome shows "Dangerous site" warning for mybirds.app (Google Safe Browsing false positive on new domain; review submitted)
