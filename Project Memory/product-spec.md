@@ -319,6 +319,8 @@ Tablet/desktop — controls on one row:
 
 A minimalist bird silhouette (perhaps a warbler or thrush in flight) integrated with a location pin or compass element. The mark should work at small sizes for favicon/app icon use.
 
+**Current mark**: Yellow warbler perched on a branch, in an olive-green circle with a yellow border. Used as favicon, Apple touch icon, and in the desktop nav beside the "My Birds" wordmark.
+
 ---
 
 ## Technical Considerations

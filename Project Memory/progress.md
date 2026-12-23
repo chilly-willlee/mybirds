@@ -39,7 +39,7 @@
 - **observationCount semantics**: Life List CSV = 0 (unknown); My Data CSV = checklist row count. "Seen N times" hidden when count is 0.
 - **Relative timestamps**: "Just now" (< 1h), "X hours ago" (< 24h), "Yesterday", "X days ago", or short date.
 - **Hover underlines**: All text links underline on hover.
-- **Logo mark hidden**: Nav wordmark only.
+- **Logo mark hidden**: Nav wordmark only. (Superseded Dec 2026: warbler logo now shown in nav.)
 
 **Total: 120 tests, all passing. Build succeeds.**
 
@@ -52,7 +52,7 @@
 - **Life List — download link**: Renamed to "Download CSV from eBird ↗".
 - **Life List — photos removed**: "Show photos" toggle removed from species cards.
 - **Domain**: mybirds.app and www.mybirds.app live on Vercel (Porkbun DNS: ALIAS + CNAME www → cname.vercel-dns.com); `AUTH_URL` and `AUTH_EMAIL_FROM` (`My Birds <noreply@mybirds.app>`) set in production. Resend domain verified.
-- **App icon**: Flying heron silhouette (golden on forest green) — `src/app/icon.svg`; auto-used by Next.js App Router as browser tab icon.
+- **App icon** (Dec 2026): Yellow warbler on olive circle replaces the heron SVG. `src/app/favicon.ico` (tab icon; 16/32/48/64 only, ~19 KB — 128/256 dropped to save size), `src/app/apple-icon.png` (180×180, iOS home screen) — both auto-linked by Next.js App Router. Nav logo: `public/warbler-logo.png` (64×64, shown at 32px) next to the "My Birds" wordmark, desktop nav only (mobile bottom bar has no title).
 - **GitHub**: Source at https://github.com/chilly-willlee/mybirds (all commits pushed).
 
 ### Performance Defaults (Dec 2026)

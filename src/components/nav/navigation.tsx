@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
@@ -23,6 +24,7 @@ export function Navigation() {
       {/* Desktop nav */}
       <nav className="hidden md:flex items-center justify-between px-6 py-3 bg-surface border-b border-gray-100">
         <Link href="/" className="flex items-center gap-2 text-forest">
+          <Image src="/warbler-logo.png" alt="" width={32} height={32} priority />
           <span className="text-lg font-semibold tracking-tight">My Birds</span>
         </Link>
         <div className="flex items-center gap-6">
