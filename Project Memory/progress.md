@@ -61,7 +61,6 @@
 
 ### Compact Filters + Mobile Header (Dec 2026)
 - ZIP and species share one search button; radius is a dropdown (slider component removed). Inputs are 16px on mobile so iOS Safari does not zoom on focus.
-- `components/lifelist/birds-for-you.tsx` is unused (home page renders `LandingBirds` for everyone) and still has the old filter layout.
 
 ### Performance Defaults (Dec 2026)
 - **Lookback default 7 → 3 days** (UI + API; API fallback was 14).
