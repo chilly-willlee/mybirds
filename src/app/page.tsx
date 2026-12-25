@@ -12,8 +12,8 @@ export default async function Home() {
   return (
     <>
       <Navigation />
-      <main className="max-w-2xl mx-auto px-4 pt-6 pb-24 md:pb-8">
-        <div className="mb-6">
+      <main className="max-w-2xl mx-auto px-4 pt-4 md:pt-6 pb-24 md:pb-8">
+        <div className="mb-4">
           <h1 className="text-2xl font-bold">Birds for Me</h1>
           <p className="text-slate text-sm mt-1">Interesting birds seen nearby</p>
         </div>

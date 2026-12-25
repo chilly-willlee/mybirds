@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { PersonIcon } from "@/components/icons/card-icons";
 import { PhotoCover } from "@/components/photos/photo-cover";
 import { PhotoGallery } from "@/components/photos/photo-gallery";
 import { usePhotos } from "@/hooks/use-photos";
@@ -16,9 +17,15 @@ export function OwnBirdPhoto({ photos }: { photos: UserPhoto[] }) {
   if (!group) return null;
 
   return (
-    <div className="flex-shrink-0 w-24">
+    <div className="relative w-24 h-24">
       <PhotoCover group={group} onOpen={() => setOpen(true)} className="w-24 h-24" />
-      <p className="mt-1 text-[10px] leading-tight text-slate">From your photos</p>
+      <span
+        title="Your photo"
+        className="pointer-events-none absolute bottom-1 left-1 flex items-center justify-center w-6 h-6 rounded-full bg-forest text-white"
+      >
+        <PersonIcon className="w-3.5 h-3.5" />
+        <span className="sr-only">Your photo</span>
+      </span>
       {open && (
         <PhotoGallery
           title={group.commonName}

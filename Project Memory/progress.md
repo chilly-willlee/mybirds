@@ -20,8 +20,8 @@
 - **Database**: Neon PostgreSQL + Drizzle ORM; schema for users, life list entries, imports
 - **Auth**: Auth.js v5 with Resend magic link email
 - **Scoring engine**: 4-signal weighted scoring (Lifer 1000, Notable 500, Documentation 150, Recency 150)
-- **UI components**: Button, Card, Tag, Tabs, Slider
-- **Navigation**: Mobile bottom bar + desktop top nav
+- **UI components**: Button, Card, Tag, Tabs
+- **Navigation**: Mobile header (logo + sign in/out) and bottom bar + desktop top nav
 - **Auth UI**: Sign-in page (magic link), sign-out
 - **Settings page**: Location (geolocation / ZIP / manual lat-lng), radius slider
 - **Landing page**: Birds for You with controls (sort, days, single-observer filter), pagination (20/page)
@@ -52,8 +52,16 @@
 - **Life List — download link**: Renamed to "Download CSV from eBird ↗".
 - **Life List — photos removed**: "Show photos" toggle removed from species cards.
 - **Domain**: mybirds.app and www.mybirds.app live on Vercel (Porkbun DNS: ALIAS + CNAME www → cname.vercel-dns.com); `AUTH_URL` and `AUTH_EMAIL_FROM` (`My Birds <noreply@mybirds.app>`) set in production. Resend domain verified.
-- **App icon** (Dec 2026): Yellow warbler on olive circle replaces the heron SVG. `src/app/favicon.ico` (tab icon; 16/32/48/64 only, ~19 KB — 128/256 dropped to save size), `src/app/apple-icon.png` (180×180, iOS home screen) — both auto-linked by Next.js App Router. Nav logo: `public/warbler-logo.png` (64×64, shown at 32px) next to the "My Birds" wordmark, desktop nav only (mobile bottom bar has no title).
+- **App icon** (Dec 2026): Yellow warbler on olive circle replaces the heron SVG. `src/app/favicon.ico` (tab icon; 16/32/48/64 only, ~19 KB — 128/256 dropped to save size), `src/app/apple-icon.png` (180×180, iOS home screen) — both auto-linked by Next.js App Router. Nav logo: `public/warbler-logo.png` (64×64, shown at 32px) next to the "My Birds" wordmark, in the desktop nav and mobile header.
 - **GitHub**: Source at https://github.com/chilly-willlee/mybirds (all commits pushed).
+
+### Compact Bird Card (Dec 2026)
+- Tags as muted icons with hover/tap captions (`ui/tag.tsx`; photo count merged into Media), icon-led Last seen row that links to the checklist, `▶ N+ sightings` toggle, thumbnail floated right with source badge instead of caption. Applies to all screen sizes.
+- Ages come from `src/lib/relative-time.ts`; icons in `src/components/icons/card-icons.tsx`; community photo credit popover in `example-bird-photo.tsx`.
+
+### Compact Filters + Mobile Header (Dec 2026)
+- ZIP and species share one search button; radius is a dropdown (slider component removed). Inputs are 16px on mobile so iOS Safari does not zoom on focus.
+- `components/lifelist/birds-for-you.tsx` is unused (home page renders `LandingBirds` for everyone) and still has the old filter layout.
 
 ### Performance Defaults (Dec 2026)
 - **Lookback default 7 → 3 days** (UI + API; API fallback was 14).

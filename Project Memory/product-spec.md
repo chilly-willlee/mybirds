@@ -41,9 +41,9 @@ Features in this section are shared between logged-out visitors and logged-in us
 A paginated list (20 per page, "Show more" button) of relatively rare birds recently sighted near the user's location. Location is determined via browser geolocation (with a prompt) or by ZIP code.
 
 **Location bar** (appears above the bird list, visible to all users):
-- **Use My Location**: One-click button that triggers browser geolocation
-- **ZIP code**: Text input + "Go" button to set location by ZIP code. Pre-filled on load with the user's saved ZIP; when location comes from "My Location" (or no ZIP was saved), the ZIP is looked up from the coordinates in the background. Blank if no location has been set.
-- **Search radius**: Slider (1–25 mi, default 5 mi) — displayed inline with the above on tablet/desktop; wraps to a second row on mobile
+- **Use My Location**: Icon-only button (location arrow) that triggers browser geolocation
+- **ZIP code + species**: Two inputs sharing one magnifying-glass button (or Enter), which applies both. A blank or unchanged ZIP keeps the current location; an invalid ZIP shows an error and runs no search. ZIP is pre-filled on load with the saved ZIP; when location comes from "My Location" (or no ZIP was saved), it is looked up from the coordinates in the background.
+- **Search radius**: Dropdown (1, 2, 3, 5, 10, 15, 20, 25 mi; default 5; a previously saved other value is kept as an option). Sits with the days and sort dropdowns: second row on mobile, same row on tablet/desktop
 
 **Controls**:
 - **Search**: Text input + **"Search" button** — pressing the button triggers a fresh scored-birds fetch filtered by species name. Typing alone does not trigger a fetch. Clearing the field and pressing Search returns the full unfiltered list.
@@ -59,11 +59,10 @@ All controls appear on the same row (wrapping on mobile).
 | Line | Content |
 |------|---------|
 | Name | Common name (linked to eBird species page) followed by scientific name in italics in parentheses — e.g., `Varied Thrush (Ixoreus naevius)` |
-| Tags | One or more reason tags explaining why this bird is notable (see [Rarity Scoring](#rarity-scoring)). Omitted if no tags. |
-| Photo | One photo: the user's own cover photo of the species ("From your photos"; clicking it opens a gallery of all their photos of that species over the results, and closing it returns to the results), or an openly licensed iNaturalist photo labeled "Example photo" with photographer and license. Omitted if neither exists. |
-| Sighting photos link | "📷 N photos from a recent sighting on eBird", linking to the newest checklist known to have photos of this species. Known only for checklists the app already fetches (those with notable birds). |
-| Stats | `Last seen [relative time], [distance] mi away · [location]` — e.g., `Last seen 3 hours ago, 8 mi away · Tilden Regional Park`. Relative time: "just now" (< 1h), "X hours ago" (< 24h), "yesterday", "X days ago" (< 7d), or short date (`Dec 14`). Location name is truncated with CSS ellipsis to prevent the line from wrapping. (The "I've seen: N times" line is hidden: it always showed "never" because Life List CSV imports store a count of 0.) |
-| CTA | "Show recent sightings" link that expands the Species Detail section inline |
+| Tags | Muted icons under the name; hover or tap shows a caption. Lifer = outlined text; Rare = gem; Notes = document; Media = camera + photo count, whose caption links to the newest checklist known to have photos ("View on eBird"), or a play icon when no photo count is known. Omitted if no tags. |
+| Photo | One thumbnail, floated right with card text wrapping around and beneath it; no caption. A badge overlaid bottom-left shows the source: green single-person = the user's own cover photo (tapping the photo opens their gallery for that species over the results); dark group = community (iNaturalist) photo, where tapping the badge shows photographer and license (required by Creative Commons) and tapping the photo opens iNaturalist. Omitted if neither exists. |
+| Stats | `[eye-clock icon] [age] • [location] ([distance] mi)`, e.g. `20 hr • Coyote Point County Park (3 mi)`. The entire row links to the eBird checklist. Age: `N min` (< 1h), `N hr` (< 24h), then `N d`. Long locations wrap. |
+| CTA | `▶ N+ sightings` toggle that expands the Species Detail section inline. Before expanding, N is the partial count already known (hence the +); once loaded it becomes the exact count: `▼ N sightings`. |
 
 **Species Detail** (inline, below the card entry, loaded on demand):
 
@@ -71,10 +70,10 @@ A loading skeleton is shown while data is fetched. Once loaded, the detail secti
 
 | Element | Content |
 |---------|---------|
-| Sighting count | `[N] sighting[s] nearby in the last [N] day[s]` — count of unique recent observation entries from the eBird per-species endpoint |
-| Checklists | All recent nearby checklists for this species, listed as: `[date] · [X] mi away · [location name] [📷 (N)]` — each location name links to the eBird checklist. The location name is truncated with CSS ellipsis to prevent the line from wrapping. If photos of this species were submitted with the checklist, a camera icon and count `📷 (N)` appear at the end, also linking to the checklist. Count is per-species (from `mediaCounts.P` in the eBird checklist view API). Omitted when no photos. |
+| Sighting count | Shown in the toggle itself: `▼ N sightings`, the count of unique recent sightings in the lookback window |
+| Checklists | All recent nearby checklists for this species, listed as `[age] • [location] ([distance] mi) • [camera icon] N`. The entire row links to the eBird checklist; long locations wrap. Photo count is per-species (from `mediaCounts.P` in the eBird checklist view API) and omitted when there are no photos. |
 
-"Hide" collapses the section.
+Tapping the toggle again collapses the section.
 
 ### 2. Logged-Out Mode
 
@@ -169,9 +168,9 @@ Signals stack — a species can score across multiple signals simultaneously. Re
 
 Each species entry displays one or more **reason tags**:
 - **"Lifer"** (logged-in only) — species is not on the user's life list
-- **"Rare in this region"** — species flagged as notable by eBird
-- **"Media added"** — the specific species has at least one photo, audio, or video on a nearby checklist
-- **"Checklist notes added"** — observer wrote a description or notes for this species observation
+- **"Rare"** — species flagged as notable by eBird
+- **"Media"** — the specific species has at least one photo, audio, or video on a nearby checklist
+- **"Notes"** — observer wrote a description or notes for this species observation
 
 ---
 
@@ -187,7 +186,7 @@ Each species entry displays one or more **reason tags**:
 
 ### Navigation
 
-- **Mobile**: Bottom tab bar with icons (Life List, Birds for You, Settings)
+- **Mobile**: Top header with logo and Sign in / Sign out (scrolls with the page), plus bottom tab bar (Birds for Me, Life List)
 - **Desktop**: Left sidebar or top navigation bar
 - Location and radius controls are shown inline on the Birds for You screen, not in the navigation bar
 
@@ -205,18 +204,16 @@ Each species entry displays one or more **reason tags**:
 │                                         │
 │  BIRDS FOR ME                           │
 │                                         │
-│  [📍 My Location] [ZIP: _____ Go]       │  ← location bar (mobile: 2 rows)
-│  [══════●══════════════════] 10 mi      │  ← tablet/desktop: same row as above
-│                                         │
-│  [Search___________] [Search] [Score ▼] [7d ▼]  │  ← wraps on mobile
+│  [➤] [ZIP] [Species________] [🔍]       │
+│  [5 mi ▼] [3 days ▼] [Best match ▼]     │  ← tablet/desktop: same row as above
 │                                         │
 │  ┌─────────────────────────────────┐    │
 │  │ Varied Thrush (Ixoreus naevius) │    │
-│  │ 🏷 Rare in this region          │    │
+│  │ 🏷 Rare                         │    │
 │  │ [photo] [photo]                 │    │
 │  │ 8 mi away · Tilden Park          │    │
 │  │   Tilden Regional Park          │    │
-│  │ Show recent sightings           │    │
+│  │ ▶ 2+ sightings                  │    │
 │  └─────────────────────────────────┘    │
 │  ...                                    │
 │  [Show more (12 remaining)]             │
@@ -228,7 +225,7 @@ Each species entry displays one or more **reason tags**:
 └─────────────────────────────────────────┘
 
 Tablet/desktop — location bar condenses to one row:
-  [📍 My Location]  [ZIP: _____ Go]  [══●══════] 10 mi
+  [➤] [ZIP] [Species____] [🔍] [5 mi ▼] [3 days ▼] [Best match ▼]
 Tablet/desktop — controls on one row:
   [Search_______________________] [Search] [Score ▼] [7d ▼]
 ```

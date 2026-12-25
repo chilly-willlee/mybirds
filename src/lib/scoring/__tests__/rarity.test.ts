@@ -288,14 +288,14 @@ describe("formatReasonTag", () => {
   });
 
   it("formats notable", () => {
-    expect(formatReasonTag({ type: "notable" })).toBe("Rare in this region");
+    expect(formatReasonTag({ type: "notable" })).toBe("Rare");
   });
 
   it("formats checklist-notes", () => {
-    expect(formatReasonTag({ type: "checklist-notes" })).toBe("Checklist notes added");
+    expect(formatReasonTag({ type: "checklist-notes" })).toBe("Notes");
   });
 
   it("formats media", () => {
-    expect(formatReasonTag({ type: "media" })).toBe("Media added");
+    expect(formatReasonTag({ type: "media" })).toBe("Media");
   });
 });

@@ -144,10 +144,10 @@ export function formatReasonTag(tag: ReasonTag): string {
     case "lifer":
       return "Lifer";
     case "notable":
-      return "Rare in this region";
+      return "Rare";
     case "media":
-      return "Media added";
+      return "Media";
     case "checklist-notes":
-      return "Checklist notes added";
+      return "Notes";
   }
 }

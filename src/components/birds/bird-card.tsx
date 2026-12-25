@@ -6,57 +6,20 @@ import { Card } from "@/components/ui/card";
 import { Tag } from "@/components/ui/tag";
 import type { ScoredObservation } from "@/lib/scoring/types";
 import { OwnBirdPhoto } from "./own-bird-photo";
-import type { ExamplePhoto, SpeciesPhoto } from "@/lib/photos/types";
+import { ExampleBirdPhoto } from "./example-bird-photo";
+import { CameraIcon, LastSeenIcon } from "@/components/icons/card-icons";
+import type { SpeciesPhoto } from "@/lib/photos/types";
 import { fetchJson } from "@/lib/fetch-json";
+import { formatCompactAge } from "@/lib/relative-time";
 
-function formatRelativeDate(dateStr: string): string {
-  const date = new Date(dateStr.includes(" ") ? dateStr.replace(" ", "T") : dateStr);
-  const now = new Date();
-  const diffHours = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60));
+const linkClass = "text-forest hover:text-forest-light hover:underline hover:underline-offset-2 transition-colors";
 
-  if (diffHours < 1) return "Just now";
-  if (diffHours < 24) return `${diffHours} ${diffHours === 1 ? "hour" : "hours"} ago`;
-
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const obsDay = new Date(dateStr.slice(0, 10) + "T00:00:00");
-  const diffDays = Math.round((today.getTime() - obsDay.getTime()) / 86400000);
-
-  if (diffDays === 1) return "Yesterday";
-  if (diffDays < 7) return `${diffDays} days ago`;
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-}
-
-function formatLastSeen(dateStr: string): string {
-  const text = formatRelativeDate(dateStr);
-  return text === "Just now" || text === "Yesterday" ? text.toLowerCase() : text;
-}
-
-function ExampleBirdPhoto({ photo, name }: { photo: ExamplePhoto; name: string }) {
-  const [failed, setFailed] = useState(false);
-  if (failed) return null;
-
+function SightingText({ obsDt, locName, distanceMi }: { obsDt: string; locName: string; distanceMi: number }) {
   return (
-    <div className="flex-shrink-0 w-24">
-      <a href={photo.pageUrl} target="_blank" rel="noopener noreferrer">
-        <img
-          src={photo.imageUrl}
-          alt={name}
-          loading="lazy"
-          className="w-24 h-24 object-cover rounded-lg border border-border bg-warm-white"
-          onError={() => setFailed(true)}
-        />
-      </a>
-      <p className="mt-1 text-[10px] leading-tight text-slate break-words">
-        Example photo ©{" "}
-        <a href={photo.pageUrl} target="_blank" rel="noopener noreferrer" className="hover:text-forest underline underline-offset-2">
-          {photo.photographer}
-        </a>
-        , iNaturalist,{" "}
-        <a href={photo.license.url} target="_blank" rel="noopener noreferrer" className="hover:text-forest underline underline-offset-2">
-          {photo.license.name}
-        </a>
-      </p>
-    </div>
+    <>
+      <span className="whitespace-nowrap">{formatCompactAge(obsDt)}</span> • {locName}{" "}
+      <span className="whitespace-nowrap">({distanceMi} mi)</span>
+    </>
   );
 }
 
@@ -83,6 +46,21 @@ export function BirdCard({ bird, back = 3, photo }: BirdCardProps) {
     ? { obsDt: newest.obsDt, distanceMi: newest.distanceMiles, locName: newest.locName, subId: newest.subId }
     : { obsDt: bird.obsDt, distanceMi: Math.round(bird.distanceMiles), locName: bird.locName, subId: bird.subId ?? bird.allSubIds[0] };
 
+  const knownCount = detail?.sightingCount ?? bird.allSubIds.length;
+  const sightingsLabel = detail
+    ? `${knownCount} ${knownCount === 1 ? "sighting" : "sightings"}`
+    : knownCount > 0
+      ? `${knownCount}+ sightings`
+      : "Sightings";
+
+  const lastSeen = (
+    <>
+      <LastSeenIcon className="w-[18px] h-[18px] mr-1 align-[-4px]" />
+      <span className="sr-only">Last seen </span>
+      <SightingText {...latest} />
+    </>
+  );
+
   function handleShowDetails() {
     if (showDetail) {
       setShowDetail(false);
@@ -102,140 +80,90 @@ export function BirdCard({ bird, back = 3, photo }: BirdCardProps) {
   }
 
   return (
-    <Card className="flex items-start gap-3">
-      {photo?.source === "own" && <OwnBirdPhoto photos={photo.photos} />}
-      {photo?.source === "inaturalist" && <ExampleBirdPhoto photo={photo} name={bird.comName} />}
-      <div className="flex-1 min-w-0 space-y-1.5">
-        {/* Line 1: Common name (Scientific name) */}
-        <p className="text-base font-semibold leading-snug">
-          <a
-            href={`https://ebird.org/species/${bird.speciesCode}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-forest hover:text-forest-light hover:underline hover:underline-offset-2 transition-colors"
-          >
-            {bird.comName}
-          </a>
-          {" "}
-          <span className="font-normal text-sm italic text-slate">({bird.sciName})</span>
-        </p>
+    <Card className="flow-root">
+      {photo && (
+        <div className="float-right ml-3 mb-1">
+          {photo.source === "own" ? (
+            <OwnBirdPhoto photos={photo.photos} />
+          ) : (
+            <ExampleBirdPhoto photo={photo} name={bird.comName} />
+          )}
+        </div>
+      )}
 
-        {/* Line 2: Reason tags */}
-        {bird.reasons.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {bird.reasons.map((reason, i) => (
-              <Tag key={i} reason={reason} />
-            ))}
-          </div>
-        )}
+      <p className="text-base font-semibold leading-snug">
+        <a href={`https://ebird.org/species/${bird.speciesCode}`} target="_blank" rel="noopener noreferrer" className={linkClass}>
+          {bird.comName}
+        </a>{" "}
+        <span className="font-normal text-sm italic text-slate">({bird.sciName})</span>
+      </p>
 
-        {/* Line 3: Stats */}
-        <p className="flex flex-wrap sm:flex-nowrap text-sm text-slate min-w-0">
-          <span className="flex-shrink-0 whitespace-nowrap mr-1">Last seen {formatLastSeen(latest.obsDt)}, {latest.distanceMi} mi away ·</span>
-          <span className="truncate">{latest.locName}</span>
-        </p>
+      {bird.reasons.length > 0 && (
+        <div className="relative -ml-1">
+          {bird.reasons.map((reason) => (
+            <Tag key={reason.type} reason={reason} photos={reason.type === "media" ? bird.photoChecklist : undefined} />
+          ))}
+        </div>
+      )}
 
-        {/* Checklist link */}
-        {latest.subId && (
+      <p className="text-sm text-slate break-words">
+        {latest.subId ? (
           <a
             href={`https://ebird.org/checklist/${latest.subId}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="block text-sm text-forest hover:text-forest-light hover:underline hover:underline-offset-2 font-medium transition-colors"
+            className={`block py-1 ${linkClass}`}
           >
-            View checklist
+            {lastSeen}
           </a>
+        ) : (
+          <span className="block py-1">{lastSeen}</span>
         )}
+      </p>
 
-        {bird.photoChecklist && (
-          <a
-            href={`https://ebird.org/checklist/${bird.photoChecklist.subId}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="block text-sm text-forest hover:text-forest-light hover:underline hover:underline-offset-2 font-medium transition-colors"
-          >
-            📷 {bird.photoChecklist.count} {bird.photoChecklist.count === 1 ? "photo" : "photos"} from a recent sighting on eBird
-          </a>
-        )}
+      <button
+        type="button"
+        onClick={handleShowDetails}
+        aria-expanded={showDetail}
+        className="block py-1 text-sm text-forest hover:text-forest-light font-medium transition-colors cursor-pointer"
+      >
+        <svg viewBox="0 0 10 10" fill="currentColor" aria-hidden="true" className="inline-block w-[18px] h-2.5 mr-1">
+          <path d={showDetail ? "M0 1.5h10L5 9z" : "M1.5 0v10L9 5z"} />
+        </svg>
+        {sightingsLabel}
+      </button>
 
-        {/* Show recent sightings toggle */}
-        <button
-          onClick={handleShowDetails}
-          className="block text-sm text-forest hover:text-forest-light font-medium transition-colors"
-        >
-          {showDetail ? "Hide" : "Show recent sightings"}
-        </button>
-
-        {/* Inline detail section */}
-        {showDetail && (
-          <div className="pt-1 border-t border-gray-100 space-y-2">
-            {detailLoading ? (
-              <div className="space-y-2 animate-pulse">
-                <div className="h-4 bg-gray-200 rounded w-1/3" />
-                <div className="h-3 bg-gray-200 rounded w-2/3" />
-                <div className="h-3 bg-gray-200 rounded w-1/2" />
-              </div>
-            ) : detail ? (
-              <>
-                <p className="text-sm text-slate">
-                  {detail.sightingCount === 1
-                    ? "1 sighting nearby"
-                    : `${detail.sightingCount} sightings nearby`}
-                  {" "}in the last {back} {back === 1 ? "day" : "days"}
-                </p>
-
-                {detail.checklists.length > 0 && (
-                  <div className="space-y-1">
-                    {detail.checklists.map((cl) => (
-                      <p key={cl.subId} className="text-sm text-slate flex items-center min-w-0 gap-1.5">
-                        <span className="flex-shrink-0 whitespace-nowrap">{formatRelativeDate(cl.obsDt)} · {cl.distanceMiles} mi · </span>
-                        <a
-                          href={`https://ebird.org/checklist/${cl.subId}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="truncate text-forest hover:text-forest-light hover:underline hover:underline-offset-2 font-medium transition-colors"
-                        >
-                          {cl.locName}
-                        </a>
-                        {cl.photoCount > 0 && (
-                          <>
-                            {" · "}
-                            <a
-                              href={`https://ebird.org/checklist/${cl.subId}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-0.5 text-slate hover:text-forest transition-colors"
-                            >
-                              <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                width="13"
-                                height="13"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                aria-hidden="true"
-                              >
-                                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-                                <circle cx="12" cy="13" r="4" />
-                              </svg>
-                              <span>({cl.photoCount})</span>
-                            </a>
-                          </>
-                        )}
-                      </p>
-                    ))}
-                  </div>
+      {showDetail && (
+        <div className="text-sm text-slate break-words">
+          {detailLoading ? (
+            <div className="space-y-2 py-1 animate-pulse">
+              <div className="h-3 bg-gray-200 rounded w-2/3" />
+              <div className="h-3 bg-gray-200 rounded w-1/2" />
+            </div>
+          ) : detail ? (
+            detail.checklists.map((cl) => (
+              <a
+                key={cl.subId}
+                href={`https://ebird.org/checklist/${cl.subId}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`block py-1 pl-[22px] ${linkClass}`}
+              >
+                <SightingText obsDt={cl.obsDt} locName={cl.locName} distanceMi={cl.distanceMiles} />
+                {cl.photoCount > 0 && (
+                  <span className="whitespace-nowrap">
+                    {" • "}
+                    <CameraIcon className="w-3.5 h-3.5 align-[-2px]" /> {cl.photoCount}
+                    <span className="sr-only"> {cl.photoCount === 1 ? "photo" : "photos"}</span>
+                  </span>
                 )}
-              </>
-            ) : (
-              <p className="text-sm text-slate">{detailError}</p>
-            )}
-          </div>
-        )}
-      </div>
+              </a>
+            ))
+          ) : (
+            <p className="py-1">{detailError}</p>
+          )}
+        </div>
+      )}
     </Card>
   );
 }
