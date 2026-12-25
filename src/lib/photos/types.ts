@@ -35,3 +35,13 @@ export interface PhotoParseResult {
   photos: PhotoInput[];
   skippedRows: number;
 }
+
+export interface ExamplePhoto {
+  source: "inaturalist";
+  imageUrl: string;
+  pageUrl: string;
+  photographer: string;
+  license: { name: string; url: string };
+}
+
+export type SpeciesPhoto = ExamplePhoto | { source: "own"; photos: UserPhoto[] };

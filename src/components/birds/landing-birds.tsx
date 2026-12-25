@@ -7,6 +7,7 @@ import { BirdCard } from "./bird-card";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import type { ScoredObservation } from "@/lib/scoring/types";
+import { useSpeciesPhotos } from "@/hooks/use-species-photos";
 import { fetchJson } from "@/lib/fetch-json";
 
 type SortOption = "score" | "distance" | "date" | "alpha";
@@ -93,6 +94,7 @@ export function LandingBirds() {
   });
 
   const visible = sorted.slice(0, visibleCount);
+  const speciesPhotos = useSpeciesPhotos(visible.map((b) => b.sciName));
 
   return (
     <div className="space-y-4">
@@ -186,7 +188,7 @@ export function LandingBirds() {
           ) : (
             <div className="space-y-3">
               {visible.map((bird) => (
-                <BirdCard key={bird.speciesCode} bird={bird} back={back} />
+                <BirdCard key={bird.speciesCode} bird={bird} back={back} photo={speciesPhotos[bird.sciName]} />
               ))}
               {visibleCount < sorted.length && (
                 <button

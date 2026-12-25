@@ -15,6 +15,13 @@ export interface ScoredObservation {
   isLifer: boolean;
   userObservationCount: number;
   distanceMiles: number;
+  photoChecklist?: PhotoChecklist;
+}
+
+export interface PhotoChecklist {
+  subId: string;
+  obsDt: string;
+  count: number;
 }
 
 export type ReasonTag =

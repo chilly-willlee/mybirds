@@ -1,78 +1,49 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod/v4";
+import { auth } from "@/lib/auth";
+import { getUserPhotos } from "@/lib/db/photos";
+import { findGroup, groupPhotos } from "@/lib/photos/photos";
+import { getSpeciesPhotos, toSpeciesName } from "@/lib/photos/species-photos";
+import type { SpeciesPhoto, UserPhoto } from "@/lib/photos/types";
+import { checkRateLimit } from "@/lib/rate-limit";
 
-interface ChecklistPhoto {
-  assetId: string;
-  speciesCode: string;
-}
-
-interface CacheEntry {
-  photos: ChecklistPhoto[];
-  expiresAt: number;
-}
-
-const checklistPhotoCache = new Map<string, CacheEntry>();
-const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
-
-async function fetchChecklistPhotos(subId: string): Promise<ChecklistPhoto[]> {
-  const url = `https://search.macaulaylibrary.org/api/v1/search?subId=${subId}&mediaType=Photo`;
-  const resp = await fetch(url, {
-    headers: { "User-Agent": "NewBirds/1.0 (https://github.com/new-birds)" },
-    signal: AbortSignal.timeout(5000),
-  });
-
-  if (!resp.ok) return [];
-
-  const data = await resp.json();
-  const content: Record<string, unknown>[] = data?.results?.content ?? [];
-
-  return content
-    .filter((item) => item.assetId && item.speciesCode)
-    .map((item) => ({
-      assetId: item.assetId as string,
-      speciesCode: item.speciesCode as string,
-    }));
-}
+const SpeciesSchema = z.array(z.string().min(1).max(100)).min(1).max(20);
 
 export async function GET(request: NextRequest) {
-  const subIdsParam = request.nextUrl.searchParams.get("subIds");
-  const speciesCode = request.nextUrl.searchParams.get("speciesCode");
+  const { allowed } = checkRateLimit(request.headers.get("x-forwarded-for") ?? "unknown");
+  if (!allowed) return NextResponse.json({ error: "Rate limit exceeded" }, { status: 429 });
 
-  if (!subIdsParam || !speciesCode) {
-    return NextResponse.json({ error: "subIds and speciesCode required" }, { status: 400 });
+  const parsed = SpeciesSchema.safeParse(request.nextUrl.searchParams.get("species")?.split("|"));
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Between 1 and 20 species required" }, { status: 400 });
   }
 
-  const subIds = subIdsParam.split(",").filter(Boolean);
-  const now = Date.now();
+  const session = await auth();
+  const userPhotos: UserPhoto[] = session?.user?.id
+    ? await getUserPhotos(session.user.id).catch((e) => {
+        console.error("Failed to load the user's photos", e);
+        return [];
+      })
+    : [];
+  const groups = groupPhotos(userPhotos);
 
-  const candidates: { assetId: string; checklistId: string; priority: number }[] = [];
+  const photos: Record<string, SpeciesPhoto> = {};
+  const lookups = new Map<string, string>();
+  for (const sciName of parsed.data) {
+    const species = toSpeciesName(sciName);
+    const own = findGroup(groups, species ?? sciName)?.photos;
+    if (own) {
+      photos[sciName] = { source: "own", photos: own };
+    } else if (species) {
+      lookups.set(sciName, species);
+    }
+  }
 
-  await Promise.all(
-    subIds.map(async (subId, index) => {
-      let cached = checklistPhotoCache.get(subId);
-      if (!cached || cached.expiresAt <= now) {
-        try {
-          const fetched = await fetchChecklistPhotos(subId);
-          cached = { photos: fetched, expiresAt: now + CACHE_TTL_MS };
-          checklistPhotoCache.set(subId, cached);
-        } catch {
-          return;
-        }
-      }
-      for (const photo of cached.photos) {
-        if (photo.speciesCode === speciesCode) {
-          candidates.push({ assetId: photo.assetId, checklistId: subId, priority: index });
-        }
-      }
-    }),
-  );
+  const found = await getSpeciesPhotos([...lookups.values()]);
+  for (const [sciName, species] of lookups) {
+    const photo = found.get(species);
+    if (photo) photos[sciName] = photo;
+  }
 
-  const photos = candidates
-    .sort((a, b) => a.priority - b.priority)
-    .slice(0, 3)
-    .map((p) => ({
-      url: `https://cdn.download.ams.birds.cornell.edu/api/v1/asset/${p.assetId}/320`,
-      checklistUrl: `https://ebird.org/checklist/${p.checklistId}`,
-    }));
-
-  return NextResponse.json({ photos });
+  return NextResponse.json({ photos }, { headers: { "Cache-Control": "private, no-store" } });
 }

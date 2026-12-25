@@ -60,7 +60,8 @@ All controls appear on the same row (wrapping on mobile).
 |------|---------|
 | Name | Common name (linked to eBird species page) followed by scientific name in italics in parentheses — e.g., `Varied Thrush (Ixoreus naevius)` |
 | Tags | One or more reason tags explaining why this bird is notable (see [Rarity Scoring](#rarity-scoring)). Omitted if no tags. |
-| Photos | Up to 3 thumbnails sourced from the checklists referenced by this entry. Each thumbnail links to its originating checklist. Omitted if no photos. |
+| Photo | One photo: the user's own cover photo of the species ("From your photos"; clicking it opens a gallery of all their photos of that species over the results, and closing it returns to the results), or an openly licensed iNaturalist photo labeled "Example photo" with photographer and license. Omitted if neither exists. |
+| Sighting photos link | "📷 N photos from a recent sighting on eBird", linking to the newest checklist known to have photos of this species. Known only for checklists the app already fetches (those with notable birds). |
 | Stats | `Last seen [relative time], [distance] mi away · [location]` — e.g., `Last seen 3 hours ago, 8 mi away · Tilden Regional Park`. Relative time: "just now" (< 1h), "X hours ago" (< 24h), "yesterday", "X days ago" (< 7d), or short date (`Dec 14`). Location name is truncated with CSS ellipsis to prevent the line from wrapping. (The "I've seen: N times" line is hidden: it always showed "never" because Life List CSV imports store a count of 0.) |
 | CTA | "Show recent sightings" link that expands the Species Detail section inline |
 
@@ -339,10 +340,13 @@ A minimalist bird silhouette (perhaps a warbler or thrush in flight) integrated 
 - **Radius limit**: Max 50km per query; app max 25mi (~40km) stays within limit
 
 **Macaulay Library** (Cornell Lab)
-- Photo thumbnails fetched via `https://search.macaulaylibrary.org/api/v1/search?subId={checklistId}&mediaType=Photo`
-- The `subId` parameter returns only photos submitted as part of that specific checklist
-- Each photo result includes `speciesCode` and `assetId`; thumbnail URL: `https://cdn.download.ams.birds.cornell.edu/api/v1/asset/{assetId}/320`
-- Cached 24 hours server-side per checklist ID
+- Checklist photo thumbnails were removed Dec 2026: the unofficial search endpoint now sits behind a bot check, and the eBird API gives photo counts (`mediaCounts.P`) but no photo IDs. Restoring them needs access from Cornell.
+- Users' own imported photos load from Cornell's CDN (see Phase 2a)
+
+**iNaturalist**
+- Example species photos via `https://api.inaturalist.org/v1/taxa` (exact scientific name match)
+- Only CC0, CC BY, CC BY-SA, CC BY-NC and CC BY-NC-SA photos are used, always with visible credit. NC licenses require the app to stay non-commercial.
+- Cached 30 days
 
 **Nominatim (OpenStreetMap)**
 - ZIP code → lat/lng geocoding for US ZIP codes
@@ -365,7 +369,7 @@ The two Life List CSV variants use the same parser; the upload type selector in 
 | Nearby sightings (all species) | Cached 30 minutes |
 | Per-species sightings (Species Detail) | Cached 30 minutes |
 | Checklist details (comments) | Cached 24 hours |
-| Checklist photos (Macaulay Library) | Cached 24 hours per checklist |
+| Example species photos (iNaturalist) | Cached 30 days per species |
 | Taxonomy | Cached 24 hours |
 | ZIP code geocoding | Cached permanently |
 | User location | On-demand (user-triggered) |

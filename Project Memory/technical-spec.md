@@ -80,7 +80,7 @@ src/app/api/
     scored/route.ts                   — GET: scored + ranked Birds for You list
     nearby/route.ts                   — GET: recent nearby observations (proxy)
     notable/route.ts                  — GET: notable/rare observations (proxy)
-    photos/route.ts                   — GET: species photos from Macaulay Library
+    photos/route.ts                   — GET: one photo per species for up to 20 species (own photo, else iNaturalist)
     species/[speciesCode]/route.ts    — GET: per-species sighting detail
   lifelist/
     route.ts                          — GET: user's life list (sorted/filtered)
@@ -126,6 +126,12 @@ The parser always places the CSV date in `firstObservation`; the upload route sw
 - `lib/photos/photos.ts` holds ranking, grouping and home page selection (4+ average, 2+ ratings, one photo per species, max 12). `is_other` marks hybrids, slashes and spuhs.
 - Images load straight from Cornell's CDN (undocumented URLs); no files are stored.
 
+### Bird Card Photos
+
+- `useSpeciesPhotos` requests photos for all visible cards in one call per 20 species, instead of one call per card.
+- `lib/photos/species-photos.ts` looks up iNaturalist (max 5 at a time). If the main photo's license is not allowed, it uses the first allowed photo from the taxon's gallery. No-derivatives photos are skipped because cards crop images.
+- `/api/birds/scored` adds `photoChecklist` (newest fetched checklist with photos of the species); no extra eBird calls.
+
 ### Caching Strategy
 
 | Data | TTL | Cache Key |
@@ -136,7 +142,7 @@ The parser always places the CSV date in `firstObservation`; the upload route sw
 | Hotspots | 6 hours | `hotspots:{lat2dp}:{lng2dp}:{dist}` |
 | Checklists | 24 hours | `checklist:{subId}` |
 | Species sightings | 30 min | `species:obs:{lat2dp}:{lng2dp}:{dist}:{back}:{speciesCode}` |
-| Photos | 24 hours | `photos:{subId}:{speciesCode}` |
+| Example species photos | 30 days | Next.js data cache, by iNaturalist URL |
 
 Lat/lng rounded to 2 decimal places (~1.1km) to increase cache hit rate.
 

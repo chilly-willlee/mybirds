@@ -9,6 +9,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { scoreObservations } from "@/lib/scoring/rarity";
 import { auth } from "@/lib/auth";
 import { getLifeList } from "@/lib/db/life-list";
+import type { PhotoChecklist } from "@/lib/scoring/types";
 import type { EBirdObservation } from "@/lib/ebird/types";
 
 const QuerySchema = z.object({
@@ -25,13 +26,14 @@ async function buildChecklistData(
   notableObs: EBirdObservation[],
   client: ReturnType<typeof getEBirdClient>,
   cache: ReturnType<typeof getCache>,
-): Promise<{ commentSpecies: Set<string>; mediaSpecies: Set<string>; checklistSpeciesSubIds: Map<string, Map<string, string>> }> {
+): Promise<{ commentSpecies: Set<string>; mediaSpecies: Set<string>; checklistSpeciesSubIds: Map<string, Map<string, string>>; photoChecklists: Map<string, PhotoChecklist> }> {
   const subIds = Array.from(
     new Set(notableObs.flatMap((o) => (o.subId ? [o.subId] : []))),
   ).slice(0, MAX_CHECKLIST_FETCHES);
 
   const commentSpecies = new Set<string>();
   const mediaSpecies = new Set<string>();
+  const photoChecklists = new Map<string, PhotoChecklist>();
   // Maps speciesCode → (subId → obsDt) for every species found in fetched checklists.
   // Allows non-notable species to inherit subIds from checklists they share with notable species.
   const checklistSpeciesSubIds = new Map<string, Map<string, string>>();
@@ -43,13 +45,18 @@ async function buildChecklistData(
       if (obs.mediaCounts && Object.values(obs.mediaCounts).some((n) => n > 0)) {
         mediaSpecies.add(obs.speciesCode);
       }
+      const photoCount = obs.mediaCounts?.P ?? 0;
+      const current = photoChecklists.get(obs.speciesCode);
+      if (photoCount > 0 && (!current || checklist.obsDt > current.obsDt)) {
+        photoChecklists.set(obs.speciesCode, { subId, obsDt: checklist.obsDt, count: photoCount });
+      }
       const subIdMap = checklistSpeciesSubIds.get(obs.speciesCode) ?? new Map<string, string>();
       subIdMap.set(subId, checklist.obsDt);
       checklistSpeciesSubIds.set(obs.speciesCode, subIdMap);
     }
   }
 
-  return { commentSpecies, mediaSpecies, checklistSpeciesSubIds };
+  return { commentSpecies, mediaSpecies, checklistSpeciesSubIds, photoChecklists };
 }
 
 export async function GET(request: NextRequest) {
@@ -94,7 +101,7 @@ export async function GET(request: NextRequest) {
   const recentObs = recentRes.value;
   const notableObs = notableRes.status === "fulfilled" ? notableRes.value : [];
 
-  const [session, { commentSpecies, mediaSpecies, checklistSpeciesSubIds }] = await Promise.all([
+  const [session, { commentSpecies, mediaSpecies, checklistSpeciesSubIds, photoChecklists }] = await Promise.all([
     auth(),
     buildChecklistData(notableObs, client, cache),
   ]);
@@ -111,7 +118,7 @@ export async function GET(request: NextRequest) {
     userLat: lat,
     userLng: lng,
     back,
-  });
+  }).map((bird) => ({ ...bird, photoChecklist: photoChecklists.get(bird.speciesCode) }));
 
   const results = search
     ? scored.filter((b) => {

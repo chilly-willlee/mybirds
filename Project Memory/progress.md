@@ -26,9 +26,9 @@
 - **Settings page**: Location (geolocation / ZIP / manual lat-lng), radius slider
 - **Landing page**: Birds for You with controls (sort, days, single-observer filter), pagination (20/page)
 - **Life List page**: Tab A (My Life List — search/sort/date toggle), Tab B (Birds for You — same controls as landing)
-- **Bird cards**: Photo thumbnails (Macaulay Library), multi-checklist links, reason tags
+- **Bird cards**: One species photo (own or iNaturalist example), link to real sighting photos on eBird, multi-checklist links, reason tags
 - **Geocode API**: ZIP → lat/lng, and lat/lng → ZIP (reverse), via Nominatim (`/api/geocode`)
-- **Photos API**: Species thumbnails from Macaulay Library (`/api/birds/photos`)
+- **Photos API**: One photo per species, own photo first, then iNaturalist (`/api/birds/photos`)
 - **Scored birds API**: Merges recent + notable obs, scores, returns sorted results (`/api/birds/scored`)
 - **Per-species API**: Recent sightings detail with checklist list + photo counts (`/api/birds/species/[speciesCode]`)
 
@@ -90,16 +90,16 @@
   - **Verified**: a real 437-photo export includes catalog numbers, species codes and ratings. Cornell's CDN served three test photos at up to 2400 px; originals are not available to the app.
   - **Next**: monitor the live feature, then consider 2b. Local `.env` points at the production database, so local testing changes real data.
   - **Follow-ups**: review Cornell's terms manually; optionally email Macaulay Library about image use and automatic sync.
-- Investigate broken checklist photo thumbnails (separate task)
+- Ask Cornell (macaulaylibrary@cornell.edu) about approved lookup of photos by checklist ID
 - Monitor production for bugs from real usage
 - Gather beta feedback
 - Await Google Safe Browsing review (review request submitted; Chrome shows "Dangerous site" for new domain)
 
 ## Known Issues
 - Two tests in `lib/lifelist/__tests__/csv-parser.test.ts` fail (one expects a Life List `observationCount` of 1, but the parser returns 0); they failed before the photo work
-- **Checklist photo thumbnails broken in production**: `/api/birds/photos` returns no photos because `search.macaulaylibrary.org` now serves a "Making sure you're not a bot!" challenge to server requests (found 2026-12-23). Don't bypass it; needs official access or another approach.
+- **Real checklist thumbnails unavailable**: `search.macaulaylibrary.org` is behind a bot check (found 2026-12-23; don't bypass it). Replaced with species photos and links to eBird.
 - Rate limiter is in-memory (resets on server restart); fine for MVP
-- Photos API depends on undocumented Macaulay Library search endpoint; may break if API changes
+- Users' own photos load from undocumented Cornell CDN URLs; may break if they change
 - `mergeLastSeenData` uses explicit SELECT → UPDATE → INSERT (not `onConflictDoUpdate`) due to Drizzle ORM requiring a unique CONSTRAINT (not just `uniqueIndex`) for conflict resolution
 - Partial `DATABASE_URL` and `AUTH_SECRET` prefixes were exposed in a local session transcript on 2026-12-23; consider rotating
 - Chrome shows "Dangerous site" warning for mybirds.app (Google Safe Browsing false positive on new domain; review submitted)
