@@ -64,7 +64,7 @@ export function Tag({ reason, photos }: { reason: ReasonTag; photos?: PhotoCheck
         onClick={() => setPinned((p) => !p)}
         aria-expanded={open}
         aria-label={photos ? caption : formatReasonTag(reason)}
-        className="inline-flex items-center justify-center h-7 min-w-7 px-1 rounded text-slate hover:text-forest transition-colors cursor-pointer"
+        className="inline-flex align-top items-center justify-center h-7 min-w-7 px-1 rounded text-slate hover:text-forest transition-colors cursor-pointer"
       >
         <TagFace type={reason.type} photoCount={photos?.count} />
       </button>
