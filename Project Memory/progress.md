@@ -96,7 +96,6 @@
 - Await Google Safe Browsing review (review request submitted; Chrome shows "Dangerous site" for new domain)
 
 ## Known Issues
-- Two tests in `lib/lifelist/__tests__/csv-parser.test.ts` fail (one expects a Life List `observationCount` of 1, but the parser returns 0); they failed before the photo work
 - **Real checklist thumbnails unavailable**: `search.macaulaylibrary.org` is behind a bot check (found 2026-12-23; don't bypass it). Replaced with species photos and links to eBird.
 - Rate limiter is in-memory (resets on server restart); fine for MVP
 - Users' own photos load from undocumented Cornell CDN URLs; may break if they change

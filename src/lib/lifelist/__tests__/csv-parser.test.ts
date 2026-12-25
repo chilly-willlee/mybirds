@@ -32,11 +32,11 @@ describe("parseLifeListCsv - My Data format", () => {
     expect(orders).toEqual([...orders].sort((a, b) => a - b));
   });
 
-  it("aggregates observation count per species", () => {
+  it("counts sightings per species, not individual birds", () => {
     const result = parseLifeListCsv(sampleCsv);
     const robin = result.species.find((s) => s.scientificName === "Turdus migratorius");
     expect(robin).toBeDefined();
-    expect(robin!.observationCount).toBe(6);
+    expect(robin!.observationCount).toBe(3);
   });
 
   it("tracks first and last observation dates", () => {
@@ -53,7 +53,7 @@ describe("parseLifeListCsv - My Data format", () => {
     expect(robin!.lastObservation.location).toBe("Prospect Park");
   });
 
-  it("handles X count as 1", () => {
+  it("counts a sighting with an X count", () => {
     const result = parseLifeListCsv(sampleCsv);
     const thrush = result.species.find((s) => s.scientificName === "Ixoreus naevius");
     expect(thrush!.observationCount).toBe(1);
@@ -139,9 +139,9 @@ describe("parseLifeListCsv - Life List format", () => {
     expect(result.totalObservations).toBe(result.species.length);
   });
 
-  it("handles empty count field as 1", () => {
+  it("uses 0 for the observation count, which this format does not include", () => {
     const result = parseLifeListCsv(lifeListCsv);
     const teal = result.species.find((s) => s.scientificName === "Spatula cyanoptera");
-    expect(teal!.observationCount).toBe(1);
+    expect(teal!.observationCount).toBe(0);
   });
 });

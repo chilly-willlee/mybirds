@@ -6,12 +6,6 @@ function stripBom(text: string): string {
   return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
 }
 
-function parseCount(raw: string | undefined): number {
-  if (!raw || raw === "X" || raw === "x" || raw === "") return 1;
-  const n = parseInt(raw, 10);
-  return isNaN(n) || n < 1 ? 1 : n;
-}
-
 function parseDate(dateStr: string): Date {
   const isoParts = dateStr.split("-");
   if (isoParts.length === 3 && isoParts[0].length === 4) {
