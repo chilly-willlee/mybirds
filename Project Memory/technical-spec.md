@@ -59,6 +59,7 @@ src/lib/db/
   schema.ts          — All table definitions
   life-list.ts       — Life list CRUD: upsertFirstSeenList, mergeLastSeenData, getLifeList, etc.
   user-settings.ts   — User location + radius CRUD
+  photos.ts          — User photo CRUD: importPhotos, addManualPhoto, setPhotoHidden, setCoverPhoto, getUserPhotos
 ```
 
 ### Auth
@@ -84,6 +85,9 @@ src/app/api/
   lifelist/
     route.ts                          — GET: user's life list (sorted/filtered)
     upload/route.ts                   — POST: CSV upload → parse → DB write
+  photos/
+    route.ts                          — GET: user's photos; POST: import batch or one manual photo (JSON)
+    [sourceId]/route.ts               — PATCH: hide/unhide, set cover
   settings/route.ts                   — GET/PATCH: user location + radius
   geocode/route.ts                    — GET: ?zip → lat/lng; ?lat&lng → { zip } (US only, null otherwise), via Nominatim; in-memory caches
 ```
@@ -113,6 +117,14 @@ Two separate CSV downloads from `ebird.org/lifelist` are supported:
 The parser always places the CSV date in `firstObservation`; the upload route swaps it to `lastObservation` when type is "last-seen".
 
 `mergeLastSeenData` uses explicit SELECT → UPDATE → INSERT (not `onConflictDoUpdate`) because Drizzle ORM's conflict resolution requires a unique CONSTRAINT; we only have a `uniqueIndex`, which is not recognized as a conflict target.
+
+### Photo Showcase (Macaulay Library CSV)
+
+- `lib/photos/csv-parser.ts` parses the ML export **in the browser**; only the needed fields are sent, in batches of 1,000 (Vercel caps request bodies at 4.5 MB). Coordinates and sighting notes never leave the browser.
+- `user_photos` is separate from `life_list_entries` because life list uploads delete and re-insert that table. Photos join by `parent_scientific_name` = life list `scientific_name`.
+- The composite primary key (`user_id`, `source`, `source_id`) lets `importPhotos` use `onConflictDoUpdate`. Re-imports update ratings and details but never touch `hidden` or `is_cover`. Photos missing from a later export are kept.
+- `lib/photos/photos.ts` holds ranking, grouping and home page selection (4+ average, 2+ ratings, one photo per species, max 12). `is_other` marks hybrids, slashes and spuhs.
+- Images load straight from Cornell's CDN (undocumented URLs); no files are stored.
 
 ### Caching Strategy
 

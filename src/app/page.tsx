@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { auth } from "@/lib/auth";
 import { Navigation } from "@/components/nav/navigation";
 import { LandingBirds } from "@/components/birds/landing-birds";
+import { PhotoHighlights } from "@/components/photos/photo-highlights";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 
@@ -15,6 +17,12 @@ export default async function Home() {
           <h1 className="text-2xl font-bold">Birds for Me</h1>
           <p className="text-slate text-sm mt-1">Interesting birds seen nearby</p>
         </div>
+
+        {session?.user?.id && (
+          <Suspense fallback={null}>
+            <PhotoHighlights userId={session.user.id} />
+          </Suspense>
+        )}
 
         <LandingBirds />
 

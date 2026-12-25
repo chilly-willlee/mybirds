@@ -1,8 +1,15 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { PhotoCover } from "@/components/photos/photo-cover";
+import { PhotoGallery } from "@/components/photos/photo-gallery";
+import { PhotoImport } from "@/components/photos/photo-import";
+import { PhotoSection } from "@/components/photos/photo-section";
+import { usePhotos } from "@/hooks/use-photos";
+import { findGroup } from "@/lib/photos/photos";
+import type { PhotoGroup } from "@/lib/photos/types";
 import type { LifeListEntry } from "@/lib/lifelist/types";
 
 type DateMode = "first" | "last";
@@ -54,12 +61,30 @@ function LocationLink({ locationId, location }: { locationId?: string; location:
 
 export function MyLifeList() {
   const [species, setSpecies] = useState<LifeListEntry[]>([]);
+  const [allSpecies, setAllSpecies] = useState<LifeListEntry[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [importStatus, setImportStatus] = useState<ImportStatus>({ firstSeen: null, lastSeen: null });
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<SortOption>("newest");
   const [dateMode, setDateMode] = useState<DateMode>("first");
+
+  const { photos, groups, error: photoError, reload: reloadPhotos, update: updatePhoto } = usePhotos();
+  const [gallery, setGallery] = useState<{ key: string } | null>(null);
+  const closeGallery = useCallback(() => setGallery(null), []);
+
+  const hiddenGroup: PhotoGroup = { key: "hidden", commonName: "Hidden photos", photos: groups.hidden };
+  const activeGroup =
+    gallery &&
+    (gallery.key === "hidden"
+      ? hiddenGroup
+      : findGroup(groups, gallery.key));
+
+  const query = search.toLowerCase();
+  const matchesSearch = (g: PhotoGroup) =>
+    g.key.toLowerCase().includes(query) || g.commonName.toLowerCase().includes(query);
+  const unmatched = groups.unmatched.filter(matchesSearch);
+  const other = groups.other.filter(matchesSearch);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pendingUploadType = useRef<UploadType>("first-seen");
@@ -79,6 +104,7 @@ export function MyLifeList() {
       .then((r) => r.json())
       .then((data) => {
         setSpecies(data.species ?? []);
+        if (!currentSearch) setAllSpecies(data.species ?? []);
         setTotalCount(data.totalCount ?? 0);
         if (data.importStatus) setImportStatus(data.importStatus);
       })
@@ -162,6 +188,9 @@ export function MyLifeList() {
           Download CSV from eBird ↗
         </a>
       </div>
+
+      <PhotoImport hasPhotos={photos.length > 0} species={allSpecies} onImported={reloadPhotos} />
+      {photoError && <p className="text-sm text-red-600">{photoError}</p>}
 
       {/* Import status line */}
       {(importStatus.firstSeen || importStatus.lastSeen) && (
@@ -253,55 +282,93 @@ export function MyLifeList() {
           {species.map((s) => {
             const firstObs = s.firstObservation;
             const lastObs = s.lastObservation;
+            const photoGroup = groups.bySpecies.get(s.scientificName);
             const obs =
               dateMode === "last"
                 ? lastObs.date ? lastObs : firstObs
                 : firstObs.date ? firstObs : lastObs;
 
             return (
-              <Card key={s.scientificName} className="py-3">
-                <div className="flex items-start justify-between gap-2">
-                  <p className="font-medium leading-snug">
-                    {s.speciesCode ? (
+              <Card key={s.scientificName} className="py-3 flex items-start gap-3">
+                {photoGroup && (
+                  <PhotoCover group={photoGroup} onOpen={() => setGallery({ key: photoGroup.key })} />
+                )}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="font-medium leading-snug">
+                      {s.speciesCode ? (
+                        <a
+                          href={`https://ebird.org/species/${s.speciesCode}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-forest hover:text-forest-light hover:underline hover:underline-offset-2 transition-colors"
+                        >
+                          {s.commonName}
+                        </a>
+                      ) : (
+                        <span>{s.commonName}</span>
+                      )}{" "}
+                      <span className="font-normal text-sm italic text-slate">({s.scientificName})</span>
+                    </p>
+
+                    {s.speciesCode && s.observationCount > 0 && (
                       <a
-                        href={`https://ebird.org/species/${s.speciesCode}`}
+                        href={`https://ebird.org/lifelist?r=world&time=life&spp=${s.speciesCode}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-forest hover:text-forest-light hover:underline hover:underline-offset-2 transition-colors"
+                        className="flex-shrink-0 text-xs text-slate hover:text-forest hover:underline hover:underline-offset-2 transition-colors whitespace-nowrap"
                       >
-                        {s.commonName}
+                        {s.observationCount === 1 ? "Seen 1 time" : `Seen ${s.observationCount} times`} ↗
                       </a>
+                    )}
+                  </div>
+
+                  <p className="text-sm text-slate mt-0.5">
+                    {obs.checklistId ? (
+                      <ObsLink checklistId={obs.checklistId} date={formatDate(obs.date)} />
                     ) : (
-                      <span>{s.commonName}</span>
-                    )}{" "}
-                    <span className="font-normal text-sm italic text-slate">({s.scientificName})</span>
+                      formatDate(obs.date)
+                    )}
+                    {" · "}
+                    <LocationLink locationId={obs.locationId} location={obs.location} />
                   </p>
-
-                  {s.speciesCode && s.observationCount > 0 && (
-                    <a
-                      href={`https://ebird.org/lifelist?r=world&time=life&spp=${s.speciesCode}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex-shrink-0 text-xs text-slate hover:text-forest hover:underline hover:underline-offset-2 transition-colors whitespace-nowrap"
-                    >
-                      {s.observationCount === 1 ? "Seen 1 time" : `Seen ${s.observationCount} times`} ↗
-                    </a>
-                  )}
                 </div>
-
-                <p className="text-sm text-slate mt-0.5">
-                  {obs.checklistId ? (
-                    <ObsLink checklistId={obs.checklistId} date={formatDate(obs.date)} />
-                  ) : (
-                    formatDate(obs.date)
-                  )}
-                  {" · "}
-                  <LocationLink locationId={obs.locationId} location={obs.location} />
-                </p>
               </Card>
             );
           })}
         </div>
+      )}
+
+      {!loading && (
+        <>
+          <PhotoSection
+            title="Not matched to your life list"
+            description="Your life list may be out of date, or eBird may have renamed the species."
+            groups={unmatched}
+            onOpen={(g) => setGallery({ key: g.key })}
+          />
+          <PhotoSection
+            title="Other"
+            description="Hybrids and birds not identified to species."
+            groups={other}
+            onOpen={(g) => setGallery({ key: g.key })}
+          />
+        </>
+      )}
+      {groups.hidden.length > 0 && (
+        <Button variant="secondary" size="sm" onClick={() => setGallery({ key: "hidden" })}>
+          Hidden photos ({groups.hidden.length})
+        </Button>
+      )}
+
+      {gallery && activeGroup && (
+        <PhotoGallery
+          key={gallery.key}
+          title={activeGroup.commonName}
+          photos={activeGroup.photos}
+          onClose={closeGallery}
+          onUpdate={updatePhoto}
+        />
       )}
     </div>
   );

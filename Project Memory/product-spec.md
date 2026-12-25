@@ -401,28 +401,121 @@ The following features are deferred to future releases:
 - Native mobile apps (iOS/Android)
 - Seasonal rarity scoring (out-of-season vagrants, early/late migrants)
 - Address autocomplete / map-based location picker
-- Bird photo upload or management (in-app)
+- Bird photo showcase, upload, or management (in-app) — planned for Phase 2 (see [Future Roadmap](#future-roadmap))
 
 ---
 
 ## Future Roadmap
 
-### Phase 2: Enhanced Discovery
+### Phase 2: Photo Showcase (next phase)
+
+**Goal**: Let signed-in users see their best bird photos inside My Birds, organized by species alongside their life list.
+
+#### 2a. Macaulay Library photos (first iteration)
+
+eBird photos are stored in the Cornell Lab's Macaulay Library (ML).
+
+- **Import by CSV (decided)**: The user opens their own photos in ML search while signed in to eBird ("My media"), clicks **Export** (up to 10,000 rows), and uploads the CSV to My Birds. No account linking and no scraping.
+- **All photos are imported (decided)**: There is no rating cutoff.
+- **Ratings only rank and highlight (decided)**: They choose each species' first photo and which photos are promoted on the home page. They never exclude a photo. Ratings are community averages (any eBird user can rate a photo, including the photographer), not the user's own rating.
+- **Photo order (decided)**: Within a species, sort by average rating, then number of ratings, then newest. Unrated photos follow rated ones, newest first.
+- **Cover photo (decided)**: The top-ranked photo is the default cover. The user can pick a different one, and the choice survives a refresh.
+- **"Other" group (decided)**: Hybrids and uncertain IDs (e.g. "Rufous/Allen's Hummingbird") go in "Other", not under a species.
+- **Subspecies groups (decided)**: Shown under the parent species, matched by `Parent Species` (e.g. "Red-shouldered Hawk (California)" under Red-shouldered Hawk).
+- **Location (decided)**: Show the eBird location name plus region, as eBird does: `Locality, County, State, Country` (e.g. "Golden Gate Park--Middle Lake, San Francisco, California, United States"). Do not store coordinates or sighting notes.
+- **Manual add**: The user can add any other ML photo by pasting its ML catalog number or URL (e.g. `ML123456789`). The user picks the species.
+- **Refresh**: "Refresh photos" walks the user through a new export and upload, which adds new photos and updates ratings. Automatic background refresh is not possible without official ML access.
+- **Removal**: The user can hide any photo, whether it was imported or added manually. Hidden photos stay hidden after a refresh.
+
+**ML export format** (checked 2026-12-24 against a real 437-photo export)
+
+| Use | Columns |
+|-----|---------|
+| Photo | `ML Catalog Number` (unique; digits only, no "ML" prefix), `Format`, `Original Image Height`, `Original Image Width` |
+| Species | `eBird Species Code`, `Common Name`, `Scientific Name`, `Parent Species`, `Taxon Category` |
+| Rating | `Average Community Rating`, `Number of Ratings` |
+| Sighting | `Date` (YYYY-MM-DD), `eBird Checklist ID` |
+| Location | `Locality`, `County`, `State`, `Country` |
+| Credit | `Recordist` |
+
+- The file starts with a UTF-8 BOM.
+- Unrated photos have a rating of `.00` and `0` ratings. Check `Number of Ratings` so they are treated as unrated, not zero-star.
+- Import only rows where `Format` is `Photo`.
+- `Taxon Category` values in the sample: `Species`, `Group` (subspecies group), `Slash` (uncertain) and `Hybrid`. Other values may exist.
+- `Locality` can be a hotspot or a personal location, and the file does not say which. A personal location name could reveal a home address, so revisit this before adding any public photo page.
+- Rows have the photographer's name but no user ID (it appears only in the filename), so the file does not prove who owns the photos.
+- Why there is no rating cutoff: in the sample, 254 of 437 photos were unrated, and a 4-star minimum would have left 71 of 122 bird types with no photo.
+
+**Image sizes**: Load images from Cornell's CDN at `https://cdn.download.ams.birds.cornell.edu/api/v2/asset/{catalogNumber}/{size}`. Sizes 320, 640, 900, 1200, 1800 and 2400 (px, long edge) worked for the three photos tested; larger sizes and originals returned 404. Use 320/640 for lists and 1200–2400 for the photo view. The URLs are undocumented and could change. Originals are available only to the signed-in owner, by hand, through eBird's "Download original" link.
+
+#### 2b. Future iterations
+
+- **Google Photos**: The user selects bird photos or albums through Google's Photos Picker. Google no longer lets apps read a user's whole library, and links to picked photos expire after about an hour, so My Birds must store its own copies.
+- **iCloud Photos**: Apple offers no web API for iCloud Photos. Options are a public shared-album link, or the user exports and uploads.
+- **Local upload**: Drag-and-drop upload from the user's device.
+- **Species tagging** for photos from non-eBird sources: the user picks the species, with ML-powered suggestions later.
+- **In-app ratings / favorites**, so that photos without ML ratings can be ranked.
+- **Export** for sharing or printing.
+
+#### Display
+
+- **Life List page** (primary): Each species shows all of its photos, ranked by rating, with the best-rated photo first as the cover image. Unrated photos follow rated ones. Hybrids and uncertain IDs appear in a separate "Other" group.
+- **Home page** (highlight): A small "From your photos" strip that promotes photos with an average rating of 4 or higher and at least 2 ratings. Hidden when no photo qualifies. Clicking a photo opens the gallery on the home page; closing it stays there.
+- **Visibility**: Signed-in user only. A public, shareable showcase page is a possible later addition.
+- **Attribution**: The photo gallery shows the credit line "Species © Contributor's Name; Cornell Lab of Ornithology | Macaulay Library" and links to the photo's ML page. Thumbnails, including the home page strip, show no visible credit; opening one shows it.
+
+#### Storage implications
+
+| Source | What we store | Approx. size | Notes |
+|--------|---------------|--------------|-------|
+| Macaulay Library | Metadata only: catalog number, species code, average rating, rating count, date, location, checklist ID, photographer name, source (import/manual), hidden flag | ~0.5 KB per photo; 10,000 photos ≈ 5 MB in Postgres | Images are served from Cornell's CDN. No file storage needed. |
+| Google Photos | Our own copies (links expire about 1 h after picking) | ~0.5 MB web copy + ~30 KB thumbnail per photo; 500 photos ≈ 265 MB | Needs file storage (e.g. Vercel Blob) |
+| Local upload | Web-size copy (about 2048 px JPEG/WebP) + thumbnail; **originals stay with the user** | Same as above. Storing originals instead would be ~5–25 MB per photo (≈5 GB per 500) | Upload directly from the browser to storage (Vercel Functions cap request bodies at 4.5 MB). Strip location data from EXIF for privacy unless the user opts in. |
+| iCloud | Depends on method (shared-album link vs export/upload) | Same as above if copied | |
+
+- **Per-user quota** for stored copies (e.g. 500 photos or 1 GB).
+
+**Pricing estimate for stored copies (Phase 2b only; prices as of Dec 2026, re-check before building)**
+
+Assumptions: 265 MB per 500 photos; every user stores 500 photos; ~260 MB/user/month of viewing; each photo uploaded once.
+
+| Option | 10 users (2.65 GB) | 100 users (26.5 GB) | 1,000 users (265 GB) | Notes |
+|--------|------|------|------|-------|
+| Vercel Blob — Hobby | Over limit | Over limit | Over limit | 1 GB storage / 10 GB transfer (≈3 full libraries). No overage billing: Blob is **blocked for 30 days** when a limit is exceeded. Hobby is for non-commercial use. |
+| Vercel Blob — Pro | ~$20/mo | ~$20/mo | ~$20–35/mo | $20/mo plan with a $20 usage credit. Storage $0.023/GB-mo. Transfer included in Flat Rate CDN, or ~$0.05/GB per the docs example. Uploads ~$4.50–5 per 1M. |
+| Cloudflare R2 | $0 | ~$0.30/mo | ~$5/mo | 10 GB free, then $0.015/GB-mo ($0.0185 for new accounts from Jan 2027). **Free egress.** 1M uploads/mo free. Separate vendor. |
+| Supabase Storage | $0 | $25/mo | ~$29/mo | Free tier pauses after 1 week of inactivity (unsuitable). Pro $25/mo includes 100 GB storage and 250 GB egress. Adds a vendor beside Neon. |
+
+- Storage is cheap at every scale. The differences come from plan fees and egress.
+- **Decision for 2b**: Cloudflare R2 (cheapest; free egress; extra vendor) or Vercel Blob on Pro (simplest; same platform; $20/mo, which also lifts other Hobby limits).
+- Phase 2a (Macaulay Library) needs no file storage, so it has no storage cost.
+- AWS S3 is not included because its regional prices could not be verified.
+- **Database**: new `user_photos` table (one row per photo, keyed by user + source + source ID). The ML phase adds no file storage.
+
+#### Dependencies & risks (resolve before building 2a)
+
+- **No official ML API**: No public or partner API was found for searching photos by contributor or reading ratings, and the eBird API has no user login or photo IDs. The unofficial search endpoint (`search.macaulaylibrary.org/api/v1/search`) returns a "Making sure you're not a bot!" challenge to server requests, which also broke the existing checklist photo thumbnails. Do **not** work around the challenge, and do not collect users' eBird logins or cookies.
+- **Access (decided)**: User-exported CSV, as above. Optional follow-up: email macaulaylibrary@cornell.edu about automatic sync, use of the CDN image URLs, and permission to show the images. There is no published process or timeline for API access.
+- **Non-commercial (decided)**: My Birds stays non-commercial. Cornell's help pages limit ML embedding/sharing to non-commercial use; revenue-generating use needs a license. Revisit this before adding any paid feature.
+- **Terms still to review**: The eBird API Terms of Use and the Cornell Lab Terms of Use could not be read automatically and must be reviewed manually.
+- **Possible second source**: The My Data export (`ebird.org/downloadMyData`) reportedly has an `ML Catalog Numbers` column, but no ratings, and it mixes photos with audio. Not checked against a real file.
+
+#### Open questions
+
+- Per-user storage quota for 2b?
+- Storage provider for 2b: Cloudflare R2 or Vercel Blob (Pro)?
+
+### Phase 3: Enhanced Discovery
 - Multiple saved locations
 - "Rare bird alerts" with configurable rarity threshold
 - Historical sighting patterns ("Best time to see X")
 - Seasonal rarity scoring
 
-### Phase 3: Social & Community
+### Phase 4: Social & Community
 - Follow other birders
 - Share life list milestones
 - Local birding hotspot recommendations
-
-### Phase 4: Photo Library Management
-- Upload and organize bird photos
-- Auto-tag photos by species (ML-powered)
-- Link photos to life list entries
-- Export tools for sharing / printing
+- Public photo showcase page (see Phase 2)
 
 ---
 

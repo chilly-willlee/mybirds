@@ -85,11 +85,19 @@
 - **Lessons**: Before promoting, check `vercel env ls` lists all six production vars, then check the deployment's own URL. Domains had stopped auto-assigning from Apr–Dec 2026, so pushes to `main` had not reached production. After the redeploy, auto-assign worked again. Confirm with `vercel alias ls`.
 
 ## What's Next
+- **Phase 2: Photo Showcase** (next roadmap phase; MVP considered complete) — see product-spec.md › Future Roadmap. 2a code written 2026-12-24; `user_photos` table created in the production database the same day. Tested signed in with a real export. Pushed to `main` 2026-12-24.
+  - **Decided**: the user exports a CSV from their own Macaulay Library photos and uploads it; import all photos; ratings only rank and highlight (first photo per species, home page promotion); hybrids and uncertain IDs go in "Other"; subspecies groups go under the parent species; users can change the cover photo; locations show as `Locality, County, State, Country` with no coordinates; the app stays non-commercial.
+  - **Verified**: a real 437-photo export includes catalog numbers, species codes and ratings. Cornell's CDN served three test photos at up to 2400 px; originals are not available to the app.
+  - **Next**: monitor the live feature, then consider 2b. Local `.env` points at the production database, so local testing changes real data.
+  - **Follow-ups**: review Cornell's terms manually; optionally email Macaulay Library about image use and automatic sync.
+- Investigate broken checklist photo thumbnails (separate task)
 - Monitor production for bugs from real usage
 - Gather beta feedback
 - Await Google Safe Browsing review (review request submitted; Chrome shows "Dangerous site" for new domain)
 
 ## Known Issues
+- Two tests in `lib/lifelist/__tests__/csv-parser.test.ts` fail (one expects a Life List `observationCount` of 1, but the parser returns 0); they failed before the photo work
+- **Checklist photo thumbnails broken in production**: `/api/birds/photos` returns no photos because `search.macaulaylibrary.org` now serves a "Making sure you're not a bot!" challenge to server requests (found 2026-12-23). Don't bypass it; needs official access or another approach.
 - Rate limiter is in-memory (resets on server restart); fine for MVP
 - Photos API depends on undocumented Macaulay Library search endpoint; may break if API changes
 - `mergeLastSeenData` uses explicit SELECT → UPDATE → INSERT (not `onConflictDoUpdate`) due to Drizzle ORM requiring a unique CONSTRAINT (not just `uniqueIndex`) for conflict resolution

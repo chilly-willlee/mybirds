@@ -4,6 +4,7 @@ import {
   timestamp,
   integer,
   real,
+  boolean,
   primaryKey,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
@@ -105,3 +106,33 @@ export const lifeListImports = pgTable("life_list_imports", {
   skippedRows: integer("skipped_rows").default(0).notNull(),
   importedAt: timestamp("imported_at", { mode: "date" }).defaultNow().notNull(),
 });
+
+export const userPhotos = pgTable(
+  "user_photos",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    source: text("source").$type<"macaulay">().notNull().default("macaulay"),
+    sourceId: text("source_id").notNull(),
+    addedBy: text("added_by").$type<"import" | "manual">().notNull(),
+    commonName: text("common_name").notNull(),
+    scientificName: text("scientific_name").notNull(),
+    parentScientificName: text("parent_scientific_name").notNull(),
+    speciesCode: text("species_code"),
+    isOther: boolean("is_other").default(false).notNull(),
+    averageRating: real("average_rating"),
+    ratingCount: integer("rating_count").default(0).notNull(),
+    observedOn: text("observed_on"),
+    location: text("location"),
+    checklistId: text("checklist_id"),
+    photographer: text("photographer").notNull(),
+    width: integer("width"),
+    height: integer("height"),
+    hidden: boolean("hidden").default(false).notNull(),
+    isCover: boolean("is_cover").default(false).notNull(),
+    createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { mode: "date" }).defaultNow().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.source, t.sourceId] })],
+);
