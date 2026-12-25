@@ -461,7 +461,7 @@ eBird photos are stored in the Cornell Lab's Macaulay Library (ML).
 #### Display
 
 - **Life List page** (primary): Each species shows all of its photos, ranked by rating, with the best-rated photo first as the cover image. Unrated photos follow rated ones. Hybrids and uncertain IDs appear in a separate "Other" group.
-- **Home page** (highlight): A small "From your photos" strip that promotes photos with an average rating of 4 or higher and at least 2 ratings. Hidden when no photo qualifies. Clicking a photo opens the gallery on the home page; closing it stays there.
+- **Home page** (highlight): A "From your photos" carousel at the top of the page (logged-in only), showing one photo at a time with snap swiping, position dots, species name and a "See all" link to the Life List. Shows 5 random photos, re-picked on every page load, from all visible photos with an average rating of 4 or higher (any number of ratings), never two of the same species. Edge to edge at 3:2 on mobile; 2:1 with rounded corners on tablet/desktop, with arrow buttons on devices with a mouse. No autoplay. Hidden when no photo qualifies. Clicking a photo opens the gallery on the home page; closing it stays there.
 - **Visibility**: Signed-in user only. A public, shareable showcase page is a possible later addition.
 - **Attribution**: The photo gallery shows the credit line "Species © Contributor's Name; Cornell Lab of Ornithology | Macaulay Library" and links to the photo's ML page. Thumbnails, including the home page strip, show no visible credit; opening one shows it.
 

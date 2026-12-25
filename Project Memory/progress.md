@@ -62,6 +62,9 @@
 ### Compact Filters + Mobile Header (Dec 2026)
 - ZIP and species share one search button; radius is a dropdown (slider component removed). Inputs are 16px on mobile so iOS Safari does not zoom on focus.
 
+### Home Photo Carousel (Dec 2026)
+- `photo-carousel.tsx` replaces `photo-strip.tsx` (CSS scroll-snap, no library). `PhotoHighlights` picks photos on the server with `pickHighlights`, so the set does not change after hydration.
+
 ### Performance Defaults (Dec 2026)
 - **Lookback default 7 → 3 days** (UI + API; API fallback was 14).
 - **Radius default 10 → 5 mi** (UI, API, DB column default, localStorage + existing users migrated from 10 → 5).

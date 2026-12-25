@@ -3,7 +3,6 @@ import type { PhotoGroup, UserPhoto } from "./types";
 export type PhotoSize = 320 | 640 | 900 | 1200 | 1800 | 2400;
 
 const HIGHLIGHT_MIN_RATING = 4;
-const HIGHLIGHT_MIN_COUNT = 2;
 
 export function photoUrl(sourceId: string, size: PhotoSize): string {
   return `https://cdn.download.ams.birds.cornell.edu/api/v2/asset/${sourceId}/${size}`;
@@ -80,18 +79,19 @@ export function findGroup(groups: GroupedPhotos, key: string): PhotoGroup | unde
   );
 }
 
-export function pickHighlights(photos: UserPhoto[], limit = 12): UserPhoto[] {
-  const seen = new Set<string>();
-  return photos
-    .filter(
-      (p) =>
-        !p.hidden &&
-        (p.averageRating ?? 0) >= HIGHLIGHT_MIN_RATING &&
-        p.ratingCount >= HIGHLIGHT_MIN_COUNT,
-    )
-    .sort(compareByRating)
-    .filter((p) => !seen.has(p.parentScientificName) && seen.add(p.parentScientificName))
-    .slice(0, limit);
+function shuffle<T>(items: T[], random: () => number): T[] {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
+export function pickHighlights(photos: UserPhoto[], limit = 5, random: () => number = Math.random): UserPhoto[] {
+  const eligible = photos.filter((p) => !p.hidden && (p.averageRating ?? 0) >= HIGHLIGHT_MIN_RATING);
+  const bySpecies = new Map(shuffle(eligible, random).map((p) => [p.parentScientificName, p]));
+  return shuffle([...bySpecies.values()], random).slice(0, limit);
 }
 
 export function formatPhotoDate(date: string | null): string {

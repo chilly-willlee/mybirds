@@ -62,20 +62,36 @@ describe("groupPhotos", () => {
 });
 
 describe("pickHighlights", () => {
-  it("needs 4+ stars and 2+ votes, one per species, skipping hidden", () => {
-    const good = { averageRating: 4, ratingCount: 2 };
-    expect(
-      ids(
-        pickHighlights([
-          photo("1", good),
-          photo("2", { averageRating: 5, ratingCount: 2 }),
-          photo("3", { averageRating: 5, ratingCount: 1, parentScientificName: "B b" }),
-          photo("4", { averageRating: 3.9, ratingCount: 5, parentScientificName: "C c" }),
-          photo("5", { ...good, hidden: true, parentScientificName: "D d" }),
-          photo("6", { ...good, parentScientificName: "E e" }),
-        ]),
-      ),
-    ).toEqual(["2", "6"]);
+  const species = (n: number) => ({ averageRating: 4, ratingCount: 1, parentScientificName: `S ${n}` });
+
+  it("takes any visible photo averaging 4+ stars", () => {
+    const picks = pickHighlights([
+      photo("1", species(1)),
+      photo("2", { ...species(2), averageRating: 3.9, ratingCount: 9 }),
+      photo("3", { ...species(3), averageRating: null, ratingCount: 0 }),
+      photo("4", { ...species(4), hidden: true }),
+      photo("5", { ...species(5), averageRating: 5 }),
+    ]);
+    expect(ids(picks).sort()).toEqual(["1", "5"]);
+  });
+
+  it("never repeats a species but can pick any of its photos", () => {
+    const photos = [photo("1", species(1)), photo("2", species(1)), photo("3", species(1)), photo("4", species(2))];
+    const seen = new Set<string>();
+    for (let i = 0; i < 300; i++) {
+      const picks = pickHighlights(photos);
+      expect(picks).toHaveLength(2);
+      expect(new Set(picks.map((p) => p.parentScientificName)).size).toBe(2);
+      ids(picks).forEach((id) => seen.add(id));
+    }
+    expect([...seen].sort()).toEqual(["1", "2", "3", "4"]);
+  });
+
+  it("limits the set and varies it", () => {
+    const photos = Array.from({ length: 20 }, (_, i) => photo(String(i + 1), species(i)));
+    const sets = Array.from({ length: 20 }, () => ids(pickHighlights(photos)));
+    expect(sets.every((s) => s.length === 5)).toBe(true);
+    expect(new Set(sets.map((s) => s.join())).size).toBeGreaterThan(1);
   });
 });
 
