@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, type ComponentProps } from "react";
 import { useLocation } from "@/contexts/location-context";
 import { useGeolocation } from "@/hooks/use-geolocation";
 import { BirdCard } from "./bird-card";
@@ -18,6 +18,35 @@ const controlClass =
   "h-10 text-base md:h-9 md:text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-forest/20";
 const iconButtonClass =
   "flex flex-shrink-0 items-center justify-center w-10 h-10 md:w-9 md:h-9 rounded-lg border border-forest text-forest hover:bg-forest/5 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:animate-pulse";
+
+const ignorePasswordManagers = {
+  "data-1p-ignore": "true",
+  "data-bwignore": "true",
+  "data-lpignore": "true",
+  "data-form-type": "other",
+};
+
+function FilterSelect({ children, ...props }: ComponentProps<"select">) {
+  return (
+    <div className="relative flex-auto min-w-0">
+      <select {...props} className={`${controlClass} appearance-none w-full pl-2 pr-6 max-[359px]:pr-[22px] cursor-pointer`}>
+        {children}
+      </select>
+      <svg
+        viewBox="0 0 10 6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 w-2.5 h-1.5 text-slate"
+      >
+        <path d="m1 1 4 4 4-4" />
+      </svg>
+    </div>
+  );
+}
 
 export function LandingBirds() {
   const { lat, lng, zip, radiusMiles, setLocation, setRadius } = useLocation();
@@ -136,6 +165,7 @@ export function LandingBirds() {
               type="text"
               inputMode="numeric"
               autoComplete="postal-code"
+              {...ignorePasswordManagers}
               value={zipCode}
               onChange={(e) => { setZipCode(e.target.value); setZipError(null); }}
               className={`${controlClass} flex-shrink-0 w-[72px] px-2`}
@@ -146,6 +176,7 @@ export function LandingBirds() {
             <input
               type="text"
               enterKeyHint="search"
+              {...ignorePasswordManagers}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Species"
@@ -156,38 +187,35 @@ export function LandingBirds() {
               <SearchIcon className="w-[18px] h-[18px]" />
             </button>
           </div>
-          <div className="flex gap-2 w-full md:w-auto">
-            <select
+          <div className="flex gap-2 max-[359px]:gap-1 w-full md:w-auto">
+            <FilterSelect
               value={radiusMiles}
               onChange={(e) => setRadius(Number(e.target.value))}
               aria-label="Search radius"
-              className={`${controlClass} flex-auto min-w-0 pl-2 pr-0.5 cursor-pointer`}
             >
               {radiusOptions.map((miles) => (
                 <option key={miles} value={miles}>{miles} mi</option>
               ))}
-            </select>
-            <select
+            </FilterSelect>
+            <FilterSelect
               value={back}
               onChange={(e) => { setBack(Number(e.target.value)); setVisibleCount(PAGE_SIZE); }}
               aria-label="Seen within"
-              className={`${controlClass} flex-auto min-w-0 pl-2 pr-0.5 cursor-pointer`}
             >
               <option value={1}>1 day</option>
               <option value={3}>3 days</option>
               <option value={7}>7 days</option>
-            </select>
-            <select
+            </FilterSelect>
+            <FilterSelect
               value={sort}
               onChange={(e) => setSort(e.target.value as SortOption)}
               aria-label="Sort by"
-              className={`${controlClass} flex-auto min-w-0 pl-2 pr-0.5 cursor-pointer`}
             >
               <option value="score">Best match</option>
               <option value="distance">Nearest</option>
               <option value="date">Most recent</option>
               <option value="alpha">A → Z</option>
-            </select>
+            </FilterSelect>
           </div>
         </div>
         {geo.error && <p className="text-sm text-red-600">{geo.error}</p>}
