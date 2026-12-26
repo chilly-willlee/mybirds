@@ -36,7 +36,7 @@ Birders maintaining life lists often miss opportunities to spot new species beca
 
 Features in this section are shared between logged-out visitors and logged-in users.
 
-#### Birds for Me
+#### Birds Nearby
 
 A paginated list (20 per page, "Show more" button) of relatively rare birds recently sighted near the user's location. Location is determined via browser geolocation (with a prompt) or by ZIP code.
 
@@ -79,12 +79,12 @@ Tapping the toggle again collapses the section.
 
 Visitors who have not signed in see a curated landing experience designed to showcase the app's value and encourage sign-up.
 
-The logged-out landing page displays the Birds for Me list (see [All Users](#1-all-users)) alongside CTAs to sign up.
+The logged-out landing page displays the Birds Nearby list (see [All Users](#1-all-users)) alongside CTAs to sign up.
 
 **Call to Action**:
 - Prominent CTA: "Sign up to import your life list and see which of these you haven't spotted yet"
 - Secondary CTA: "See your full life list and discover new birds nearby"
-- CTA appears at the top and bottom of the Birds for Me list
+- CTA appears at the top and bottom of the Birds Nearby list
 
 ### 3. Authentication
 
@@ -94,9 +94,9 @@ The logged-out landing page displays the Birds for Me list (see [All Users](#1-a
 
 ### 4. Logged-In Mode
 
-#### Birds for Me (Logged-In)
+#### Birds Nearby (Logged-In)
 
-Logged-in users see the same Birds for Me list as logged-out users (see [All Users](#1-all-users)), with one addition: species not on the user's life list are tagged as **"Lifer"** and receive the highest rarity score weight. (The "I've seen: N times" personal sighting count is currently hidden: it was unreliable.)
+Logged-in users see the same Birds Nearby list as logged-out users (see [All Users](#1-all-users)), with one addition: species not on the user's life list are tagged as **"Lifer"** and receive the highest rarity score weight. (The "I've seen: N times" personal sighting count is currently hidden: it was unreliable.)
 
 **Additional Species Entry Lines (Logged-In)**:
 | Line | Content |
@@ -186,7 +186,7 @@ Each species entry displays one or more **reason tags**:
 
 ### Navigation
 
-- **Mobile**: Top header with logo and Sign in / Sign out (scrolls with the page), plus bottom tab bar (Birds for Me, Life List)
+- **Mobile**: Top header with logo and Sign in / Sign out (scrolls with the page), plus bottom tab bar (Birds Nearby, Life List)
 - **Desktop**: Left sidebar or top navigation bar
 - Location and radius controls are shown inline on the Birds for You screen, not in the navigation bar
 
@@ -202,7 +202,7 @@ Each species entry displays one or more **reason tags**:
 │  │ [Sign up with email →]          │    │
 │  └─────────────────────────────────┘    │
 │                                         │
-│  BIRDS FOR ME                           │
+│  BIRDS NEARBY                           │
 │                                         │
 │  [➤] [ZIP] [Species________] [🔍]       │
 │  [5 mi ▼] [3 days ▼] [Best match ▼]     │  ← tablet/desktop: same row as above
@@ -461,7 +461,7 @@ eBird photos are stored in the Cornell Lab's Macaulay Library (ML).
 #### Display
 
 - **Life List page** (primary): Each species shows all of its photos, ranked by rating, with the best-rated photo first as the cover image. Unrated photos follow rated ones. Hybrids and uncertain IDs appear in a separate "Other" group.
-- **Home page** (highlight): A "From your photos" carousel at the top of the page (logged-in only), showing one photo at a time with snap swiping, a "From your photos" header above and the species name (left) and position dots (right) overlaid on the bottom of the photo. Shows 5 random photos, re-picked on every page load, from all visible photos with an average rating of 4 or higher (any number of ratings), never two of the same species. Landscape photos fill the frame; portrait and square photos show in full with a blurred copy of the photo at the sides. Edge to edge at 3:2 on mobile; 2:1 with rounded corners on tablet/desktop, with arrow buttons on devices with a mouse. No autoplay. Hidden when no photo qualifies. Clicking a photo opens the gallery on the home page; closing it stays there.
+- **Home page** (highlight): A "From your photos" carousel at the top of the page (logged-in only), showing one photo at a time with snap swiping, a "From your photos" header above and the species name (left) and position dots (right) overlaid on the bottom of the photo. Shows 5 random photos, re-picked on every page load, from all visible photos with an average rating of 4 or higher (any number of ratings), never two of the same species. Landscape photos fill the frame; portrait and square photos show in full with a blurred copy of the photo at the sides. 16:9 on all screens (landscape photos are cropped evenly top and bottom); edge to edge on mobile, rounded corners on tablet/desktop, with arrow buttons on devices with a mouse. No autoplay. Hidden when no photo qualifies. Clicking a photo opens the gallery on the home page; closing it stays there.
 - **Visibility**: Signed-in user only. A public, shareable showcase page is a possible later addition.
 - **Photo gallery** (one species, opened from any thumbnail): Swipeable like the home carousel, with uncropped photos, arrows on devices with a mouse, dots for up to 10 photos, and an "N of M" count beside the name. Below the photo: `[date] • [location]` linking to the eBird checklist; then `★ [rating] | Highlight | Don't show`; then the credit line. "Highlight" sets the cover photo ("Highlighted" once chosen; not shown for a single photo). "Don't show" hides the photo with a 6-second Undo.
 - **Attribution**: The photo gallery shows the credit line "Species © Contributor's Name; Cornell Lab of Ornithology | Macaulay Library" and links to the photo's ML page. Thumbnails, including the home page strip, show no visible credit; opening one shows it.

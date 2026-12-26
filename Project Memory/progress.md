@@ -45,7 +45,7 @@
 
 ### Post-Beta Polish (complete)
 - **Rebranding**: App name "New Birds" → **"My Birds"**; domain mybirds.app; "Birds for You" → "Birds for Me"; "I've seen" on bird cards; page title updated.
-- **Birds for Me layout**: Header + "Interesting birds seen nearby" caption shown for all users (logged-out + in). CTA card ("Discover your next lifer") moved to below species list.
+- **Birds Nearby layout** (renamed from "Birds for Me", Dec 2026; caption removed): Header shown for all users (logged-out + in). CTA card ("Discover your next lifer") moved to below species list.
 - **Life List — logged-out**: Shows "Discover your next lifer" CTA instead of redirecting to sign-in.
 - **Life List — import status**: Condensed to a single line: `First-seen list uploaded on [date] · Last-seen uploaded on [date]`.
 - **Life List — upload buttons**: Per-button loading state (only the pressed button shows spinner).
@@ -76,7 +76,7 @@
 - **Deployed 2026-12-23** (commit d70a2bb, deployment `new-birds-g70pmlkfl`).
 
 ### ZIP Field Auto-Fill (Dec 2026)
-- ZIP field on Birds for Me pre-fills with the user's saved ZIP on every load.
+- ZIP field on Birds Nearby pre-fills with the user's saved ZIP on every load.
 - ZIP saved with location: `users.zip` (nullable, added via SQL `ALTER TABLE`) for logged-in users; `zip` in `newbirds-location` localStorage for visitors.
 - If no ZIP is saved (older users, or after My Location), the location context reverse-geocodes lat/lng in the background and saves the result. This doesn't hold up the bird list.
 - Fixed bug: "My Location" previously only worked when no location was saved; now every click applies (tracked via `fixCount` in `useGeolocation`) and the ZIP updates to match.

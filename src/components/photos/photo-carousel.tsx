@@ -17,7 +17,7 @@ function SlidePhoto({ photo, eager }: { photo: UserPhoto; eager: boolean }) {
   }, []);
 
   return (
-    <span className="relative block w-full aspect-[3/2] md:aspect-[2/1] overflow-hidden bg-charcoal">
+    <span className="relative block w-full aspect-video overflow-hidden bg-charcoal">
       {portrait && (
         <img
           src={photoUrl(photo.sourceId, 320)}

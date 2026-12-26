@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 
 const navItems = [
-  { href: "/", label: "Birds for Me" },
+  { href: "/", label: "Birds Nearby" },
   { href: "/lifelist", label: "Life List" },
 ];
 

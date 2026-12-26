@@ -19,10 +19,7 @@ export default async function Home() {
           </Suspense>
         )}
 
-        <div className="mb-4">
-          <h1 className="text-2xl font-bold">Birds for Me</h1>
-          <p className="text-slate text-sm mt-1">Interesting birds seen nearby</p>
-        </div>
+        <h1 className="mb-2 text-lg font-semibold leading-tight">Birds Nearby</h1>
 
         <LandingBirds />
 
