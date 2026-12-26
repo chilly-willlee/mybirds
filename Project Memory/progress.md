@@ -65,6 +65,10 @@
 ### Home Photo Carousel (Dec 2026)
 - `photo-carousel.tsx` replaces `photo-strip.tsx` (CSS scroll-snap, no library). `PhotoHighlights` picks photos on the server with `pickHighlights`, so the set does not change after hydration.
 
+### Species Photo Gallery (Dec 2026)
+- `photos/carousel.tsx` holds the swipe track, arrows and dots shared by the home carousel and `photo-gallery.tsx`.
+- "Don't show" saves only after the Undo window ends, or when the gallery closes or the page is hidden. This keeps Undo available for single-photo species, whose gallery unmounts once the hide is saved. Photo order is fixed while the gallery is open, so highlighting does not move the current photo.
+
 ### Performance Defaults (Dec 2026)
 - **Lookback default 7 → 3 days** (UI + API; API fallback was 14).
 - **Radius default 10 → 5 mi** (UI, API, DB column default, localStorage + existing users migrated from 10 → 5).

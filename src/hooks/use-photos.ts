@@ -29,6 +29,7 @@ export function usePhotos(initialPhotos?: UserPhoto[]) {
       try {
         const res = await fetch(`/api/photos/${sourceId}`, {
           method: "PATCH",
+          keepalive: true,
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(change),
         });

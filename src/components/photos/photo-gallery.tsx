@@ -1,11 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { CarouselDots, CarouselSlide, CarouselTrack, useCarousel } from "./carousel";
 import { formatPhotoDate, photoCredit, photoPageUrl, photoUrl } from "@/lib/photos/photos";
 import type { UserPhoto } from "@/lib/photos/types";
 
 const LARGE_SIZES = [900, 1200, 1800, 2400] as const;
+const MAX_DOTS = 10;
+const UNDO_MS = 6000;
+
+const textButtonClass =
+  "py-1 text-forest hover:text-forest-light hover:underline underline-offset-2 transition-colors cursor-pointer disabled:text-slate disabled:no-underline disabled:cursor-default";
 
 interface PhotoGalleryProps {
   title: string;
@@ -15,38 +20,106 @@ interface PhotoGalleryProps {
   onUpdate: (sourceId: string, change: { hidden: boolean } | { isCover: true }) => Promise<boolean>;
 }
 
+function Divider() {
+  return <span aria-hidden="true" className="text-gray-300">|</span>;
+}
+
 export function PhotoGallery({ title, photos, startId, onClose, onUpdate }: PhotoGalleryProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const [currentId, setCurrentId] = useState(startId ?? photos[0]?.sourceId);
+  const [order] = useState(() => photos.map((p) => p.sourceId));
+  const [removed, setRemoved] = useState<string[]>([]);
+  const [undoId, setUndoId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+  const pendingHide = useRef<string | null>(null);
+  const returnTo = useRef<string | null>(null);
 
-  const index = Math.max(0, photos.findIndex((p) => p.sourceId === currentId));
-  const photo = photos[index];
+  const slides = order.flatMap((id) => (removed.includes(id) ? [] : photos.find((p) => p.sourceId === id) ?? []));
+  const [startIndex] = useState(() => Math.max(0, order.indexOf(startId ?? "")));
+  const carousel = useCarousel(slides.length, startIndex);
+  const { active, goTo } = carousel;
+  const photo: UserPhoto | undefined = slides[active];
 
-  useEffect(() => {
-    dialogRef.current?.showModal();
+  const restore = useCallback((id: string) => {
+    returnTo.current = id;
+    setRemoved((ids) => ids.filter((x) => x !== id));
   }, []);
 
+  const latestUpdate = useRef(onUpdate);
   useEffect(() => {
-    if (!photo) onClose();
-  }, [photo, onClose]);
+    latestUpdate.current = onUpdate;
+  });
 
-  if (!photo) return null;
+  const commitHide = useCallback(async () => {
+    const id = pendingHide.current;
+    if (!id) return;
+    pendingHide.current = null;
+    setUndoId((current) => (current === id ? null : current));
+    if (!(await latestUpdate.current(id, { hidden: true }))) {
+      restore(id);
+      setFailed(true);
+    }
+  }, [restore]);
 
-  const step = (delta: number) => {
+  useLayoutEffect(() => {
+    dialogRef.current?.showModal();
+    goTo(startIndex, "instant");
+  }, [goTo, startIndex]);
+
+  useLayoutEffect(() => {
+    if (!returnTo.current) return;
+    const index = slides.findIndex((p) => p.sourceId === returnTo.current);
+    if (index < 0) return;
+    returnTo.current = null;
+    goTo(index, "instant");
+  });
+
+  useEffect(() => {
+    if (!undoId) return;
+    const timer = setTimeout(commitHide, UNDO_MS);
+    return () => clearTimeout(timer);
+  }, [undoId, commitHide]);
+
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") commitHide();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      commitHide();
+    };
+  }, [commitHide]);
+
+  useEffect(() => {
+    if (photos.length === 0) onClose();
+  }, [photos.length, onClose]);
+
+  function hide(id: string) {
+    commitHide();
+    pendingHide.current = id;
     setFailed(false);
-    setCurrentId(photos[(index + delta + photos.length) % photos.length].sourceId);
-  };
+    setRemoved((ids) => [...ids, id]);
+    setUndoId(id);
+  }
 
-  async function save(change: { hidden: boolean } | { isCover: true }) {
-    const next = "hidden" in change ? photos[index + 1] ?? photos[index - 1] : photo;
+  function undo() {
+    if (!undoId) return;
+    pendingHide.current = null;
+    restore(undoId);
+    setUndoId(null);
+  }
+
+  async function save(change: { hidden: false } | { isCover: true }) {
+    if (!photo) return;
     setSaving(true);
     const ok = await onUpdate(photo.sourceId, change);
     setSaving(false);
     setFailed(!ok);
-    if (ok && next) setCurrentId(next.sourceId);
   }
+
+  const dateAndPlace =
+    photo && [photo.observedOn && formatPhotoDate(photo.observedOn), photo.location].filter(Boolean).join(" • ");
 
   return (
     <dialog
@@ -55,81 +128,129 @@ export function PhotoGallery({ title, photos, startId, onClose, onUpdate }: Phot
       onClose={onClose}
       onClick={(e) => e.target === dialogRef.current && dialogRef.current.close()}
       onKeyDown={(e) => {
-        if (photos.length < 2) return;
-        if (e.key === "ArrowLeft") step(-1);
-        if (e.key === "ArrowRight") step(1);
+        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+        e.preventDefault();
+        goTo(active + (e.key === "ArrowLeft" ? -1 : 1));
       }}
       className="m-auto w-[min(100vw-1rem,64rem)] max-w-none max-h-[calc(100dvh-1rem)] rounded-xl bg-surface text-charcoal p-0 backdrop:bg-black/70"
     >
-      <div className="p-3 sm:p-4 space-y-3">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="font-semibold">
-            {title}
-            {photos.length > 1 && (
-              <span className="ml-2 text-sm font-normal text-slate">
-                {index + 1} of {photos.length}
-              </span>
+      <div className="flex items-center justify-between gap-3 pl-3 sm:pl-4 pr-1 py-1">
+        <h2 className="min-w-0 font-semibold">
+          {title}
+          {slides.length > 1 && (
+            <span className="ml-2 text-sm font-normal text-slate whitespace-nowrap">
+              {active + 1} of {slides.length}
+            </span>
+          )}
+        </h2>
+        <button
+          type="button"
+          onClick={() => dialogRef.current?.close()}
+          aria-label="Close"
+          className="flex flex-shrink-0 items-center justify-center w-11 h-11 rounded-full text-slate hover:text-charcoal transition-colors cursor-pointer"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="w-6 h-6">
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </div>
+
+      {slides.length > 0 && (
+        <>
+          <CarouselTrack carousel={carousel}>
+            {slides.map((p, i) => (
+              <CarouselSlide key={p.sourceId}>
+                <img
+                  src={photoUrl(p.sourceId, 1200)}
+                  srcSet={LARGE_SIZES.map((s) => `${photoUrl(p.sourceId, s)} ${s}w`).join(", ")}
+                  sizes="(min-width: 1040px) 1024px, 100vw"
+                  alt={p.commonName}
+                  loading={Math.abs(i - active) <= 1 ? "eager" : "lazy"}
+                  className="w-full h-[45dvh] sm:h-[min(65dvh,42rem)] object-contain bg-warm-white"
+                />
+              </CarouselSlide>
+            ))}
+          </CarouselTrack>
+          {slides.length <= MAX_DOTS && <CarouselDots carousel={carousel} />}
+        </>
+      )}
+
+      <div className="p-3 sm:px-4 text-sm">
+        {photo && (
+          <>
+            {photo.commonName !== title && <p className="font-medium">{photo.commonName}</p>}
+            {dateAndPlace && (
+              <p className="min-h-12 sm:min-h-0 text-slate">
+                {photo.checklistId ? (
+                  <a
+                    href={`https://ebird.org/checklist/${photo.checklistId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block py-1 text-forest hover:text-forest-light hover:underline underline-offset-2 transition-colors"
+                  >
+                    {dateAndPlace}
+                  </a>
+                ) : (
+                  <span className="block py-1">{dateAndPlace}</span>
+                )}
+              </p>
             )}
-          </h2>
-          <Button variant="secondary" size="sm" onClick={() => dialogRef.current?.close()}>
-            Close
-          </Button>
-        </div>
+            <div className="flex flex-wrap items-center gap-x-2">
+              <span>
+                {photo.ratingCount > 0
+                  ? `★ ${photo.averageRating?.toFixed(1)} (${photo.ratingCount} ${photo.ratingCount === 1 ? "rating" : "ratings"})`
+                  : "Not rated yet"}
+              </span>
+              {!photo.hidden && slides.length > 1 && (
+                <>
+                  <Divider />
+                  <button
+                    type="button"
+                    disabled={saving || photo.isCover}
+                    onClick={() => save({ isCover: true })}
+                    title={photo.isCover ? undefined : "Show this photo first for this species"}
+                    className={textButtonClass}
+                  >
+                    {photo.isCover ? "Highlighted" : "Highlight"}
+                  </button>
+                </>
+              )}
+              <Divider />
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => (photo.hidden ? save({ hidden: false }) : hide(photo.sourceId))}
+                className={textButtonClass}
+              >
+                {photo.hidden ? "Show again" : "Don\u2019t show"}
+              </button>
+            </div>
+            <p className="pt-1 text-xs text-slate">
+              <a
+                href={photoPageUrl(photo.sourceId)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-forest underline underline-offset-2"
+              >
+                {photoCredit(photo)} (ML{photo.sourceId})
+              </a>
+            </p>
+          </>
+        )}
 
-        <img
-          key={photo.sourceId}
-          src={photoUrl(photo.sourceId, 1200)}
-          srcSet={LARGE_SIZES.map((s) => `${photoUrl(photo.sourceId, s)} ${s}w`).join(", ")}
-          sizes="(min-width: 1040px) 992px, 100vw"
-          alt={photo.commonName}
-          className="w-full h-[45dvh] sm:h-[min(65dvh,42rem)] object-contain bg-warm-white rounded-lg"
-        />
-
-        <div className="text-sm space-y-0.5">
-          {photo.commonName !== title && <p className="font-medium">{photo.commonName}</p>}
-          <p>
-            {photo.ratingCount > 0
-              ? `★ ${photo.averageRating?.toFixed(1)} (${photo.ratingCount} ${photo.ratingCount === 1 ? "rating" : "ratings"})`
-              : "Not rated yet"}
-            {photo.observedOn && ` · ${formatPhotoDate(photo.observedOn)}`}
-          </p>
-          {photo.location && <p className="text-slate">{photo.location}</p>}
-          <p className="text-xs text-slate">
-            <a
-              href={photoPageUrl(photo.sourceId)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-forest underline underline-offset-2"
-            >
-              {photoCredit(photo)} (ML{photo.sourceId})
-            </a>
-          </p>
-        </div>
-
-        {failed && <p className="text-sm text-red-600">Couldn&apos;t save that change. Please try again.</p>}
-
-        <div className="flex flex-wrap items-center gap-2">
-          {photos.length > 1 && (
-            <>
-              <Button variant="secondary" size="sm" onClick={() => step(-1)}>Previous</Button>
-              <Button variant="secondary" size="sm" onClick={() => step(1)}>Next</Button>
-            </>
+        <div role="status">
+          {(undoId || !photo) && (
+            <p className="flex items-center justify-between gap-3 mt-2 px-3 py-1.5 rounded-lg bg-charcoal text-white">
+              Photo hidden.
+              {undoId && (
+                <button type="button" onClick={undo} className="px-2 py-1 font-semibold text-golden cursor-pointer">
+                  Undo
+                </button>
+              )}
+            </p>
           )}
-          <span className="flex-1" />
-          {!photo.hidden && photos.length > 1 && (
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={saving || photo.isCover}
-              onClick={() => save({ isCover: true })}
-            >
-              {photo.isCover ? "Cover photo" : "Use as cover"}
-            </Button>
-          )}
-          <Button variant="secondary" size="sm" disabled={saving} onClick={() => save({ hidden: !photo.hidden })}>
-            {photo.hidden ? "Unhide" : "Hide"}
-          </Button>
         </div>
+        {failed && <p className="mt-2 text-red-600">Couldn&apos;t save that change. Please try again.</p>}
       </div>
     </dialog>
   );
