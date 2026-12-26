@@ -63,7 +63,7 @@
 - ZIP and species share one search button; radius is a dropdown (slider component removed). Inputs are 16px on mobile so iOS Safari does not zoom on focus.
 
 ### Home Photo Carousel (Dec 2026)
-- `photo-carousel.tsx` replaces `photo-strip.tsx` (CSS scroll-snap, no library). `PhotoHighlights` picks photos on the server with `pickHighlights`, so the set does not change after hydration.
+- `photo-carousel.tsx` replaces `photo-strip.tsx` (CSS scroll-snap, no library). `PhotoHighlights` picks photos on the server with `pickHighlights`, so the set does not change after hydration. Portrait detection uses the stored width/height first, then the loaded image.
 
 ### Species Photo Gallery (Dec 2026)
 - `photos/carousel.tsx` holds the swipe track, arrows and dots shared by the home carousel and `photo-gallery.tsx`.

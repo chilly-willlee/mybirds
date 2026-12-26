@@ -75,15 +75,19 @@ export function CarouselSlide({ children }: { children: ReactNode }) {
   return <li className="relative w-full flex-shrink-0 snap-start snap-always">{children}</li>;
 }
 
-export function CarouselDots({ carousel: { active, count } }: { carousel: CarouselState }) {
+export function CarouselDots({
+  carousel: { active, count },
+  onPhoto = false,
+}: {
+  carousel: CarouselState;
+  onPhoto?: boolean;
+}) {
   if (count < 2) return null;
+  const [on, off] = onPhoto ? ["bg-white", "bg-white/50"] : ["bg-forest", "bg-gray-300"];
   return (
-    <div aria-hidden="true" className="flex justify-center gap-1.5 pt-2">
+    <div aria-hidden="true" className={`flex flex-shrink-0 justify-center gap-1.5 ${onPhoto ? "" : "pt-2"}`}>
       {Array.from({ length: count }, (_, i) => (
-        <span
-          key={i}
-          className={`w-1.5 h-1.5 rounded-full transition-colors ${i === active ? "bg-forest" : "bg-gray-300"}`}
-        />
+        <span key={i} className={`w-1.5 h-1.5 rounded-full transition-colors ${i === active ? on : off}`} />
       ))}
     </div>
   );
