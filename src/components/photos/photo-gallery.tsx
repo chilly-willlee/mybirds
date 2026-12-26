@@ -63,6 +63,7 @@ export function PhotoGallery({ title, photos, startId, onClose, onUpdate }: Phot
 
   useLayoutEffect(() => {
     dialogRef.current?.showModal();
+    dialogRef.current?.focus();
     goTo(startIndex, "instant");
   }, [goTo, startIndex]);
 
@@ -124,6 +125,7 @@ export function PhotoGallery({ title, photos, startId, onClose, onUpdate }: Phot
   return (
     <dialog
       ref={dialogRef}
+      tabIndex={-1}
       aria-label={`${title} photos`}
       onClose={onClose}
       onClick={(e) => e.target === dialogRef.current && dialogRef.current.close()}
@@ -132,7 +134,7 @@ export function PhotoGallery({ title, photos, startId, onClose, onUpdate }: Phot
         e.preventDefault();
         goTo(active + (e.key === "ArrowLeft" ? -1 : 1));
       }}
-      className="m-auto w-[min(100vw-1rem,64rem)] max-w-none max-h-[calc(100dvh-1rem)] rounded-xl bg-surface text-charcoal p-0 backdrop:bg-black/70"
+      className="m-auto w-[min(100vw-1rem,64rem)] max-w-none max-h-[calc(100dvh-1rem)] rounded-xl bg-surface text-charcoal p-0 outline-none backdrop:bg-black/70"
     >
       <div className="flex items-center justify-between gap-3 pl-3 sm:pl-4 pr-1 py-1">
         <h2 className="min-w-0 font-semibold">
