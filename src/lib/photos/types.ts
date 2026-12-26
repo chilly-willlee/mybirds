@@ -19,8 +19,12 @@ export const PhotoInputSchema = z.object({
 
 export type PhotoInput = z.infer<typeof PhotoInputSchema>;
 
+// For photos missing from the latest export: auto-hidden, auto-hidden with the notice dismissed, or kept visible by the user.
+export type MissingState = "hidden" | "dismissed" | "kept";
+
 export interface UserPhoto extends PhotoInput {
   hidden: boolean;
+  missingState: MissingState | null;
   isCover: boolean;
   onLifeList: boolean;
 }
@@ -33,7 +37,13 @@ export interface PhotoGroup {
 
 export interface PhotoParseResult {
   photos: PhotoInput[];
+  sourceIds: string[];
   skippedRows: number;
+}
+
+export interface MissingPhotosResult {
+  missing: number;
+  needsConfirmation: boolean;
 }
 
 export interface ExamplePhoto {

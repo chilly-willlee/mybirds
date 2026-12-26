@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { parsePhotoCsv } from "@/lib/photos/csv-parser";
 import { parseCatalogNumber, photoUrl } from "@/lib/photos/photos";
-import type { PhotoInput } from "@/lib/photos/types";
+import type { MissingPhotosResult, PhotoInput } from "@/lib/photos/types";
 import type { LifeListEntry } from "@/lib/lifelist/types";
 
 const CHUNK_SIZE = 1000;
@@ -21,7 +21,18 @@ async function postPhotos(body: unknown) {
     const data = await res.json().catch(() => ({}));
     throw new Error(data.error ?? "Import failed. Please try again.");
   }
+  return res.json();
 }
+
+interface ExportedFile {
+  sourceIds: string[];
+  fileRows: number;
+}
+
+const hideMissing = (file: ExportedFile, confirmed: boolean): Promise<MissingPhotosResult> =>
+  postPhotos({ type: "hide-missing", ...file, confirmed });
+
+const countPhotos = (n: number) => `${n} ${n === 1 ? "photo" : "photos"}`;
 
 function imageExists(url: string): Promise<boolean> {
   return new Promise((resolve) => {
@@ -43,6 +54,7 @@ export function PhotoImport({ hasPhotos, species, onImported }: PhotoImportProps
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ text: string; error?: boolean } | null>(null);
+  const [toConfirm, setToConfirm] = useState<(ExportedFile & { missing: number }) | null>(null);
   const [catalogNumber, setCatalogNumber] = useState("");
   const [speciesName, setSpeciesName] = useState("");
   const [photographer, setPhotographer] = useState("");
@@ -65,14 +77,34 @@ export function PhotoImport({ hasPhotos, species, onImported }: PhotoImportProps
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
+    setToConfirm(null);
     run(async () => {
-      const { photos, skippedRows } = parsePhotoCsv(await file.text());
+      const { photos, sourceIds, skippedRows } = parsePhotoCsv(await file.text());
       if (photos.length === 0) throw new Error("No photos found in that file.");
       for (let i = 0; i < photos.length; i += CHUNK_SIZE) {
         await postPhotos({ type: "import", photos: photos.slice(i, i + CHUNK_SIZE) });
       }
       const skipped = skippedRows > 0 ? ` Skipped ${skippedRows} other ${skippedRows === 1 ? "row" : "rows"}.` : "";
-      return `Imported ${photos.length} ${photos.length === 1 ? "photo" : "photos"}.${skipped}`;
+      const summary = `Imported ${countPhotos(photos.length)}.${skipped}`;
+
+      const exported = { sourceIds, fileRows: photos.length + skippedRows };
+      try {
+        const { missing, needsConfirmation } = await hideMissing(exported, false);
+        if (needsConfirmation) setToConfirm({ ...exported, missing });
+      } catch {
+        return `${summary} Couldn't check for photos deleted from eBird. Upload the file again to retry.`;
+      }
+      return summary;
+    });
+  }
+
+  function handleConfirmHide() {
+    if (!toConfirm) return;
+    const { sourceIds, fileRows } = toConfirm;
+    run(async () => {
+      const { missing } = await hideMissing({ sourceIds, fileRows }, true);
+      setToConfirm(null);
+      return `Hid ${countPhotos(missing)}.`;
     });
   }
 
@@ -133,7 +165,10 @@ export function PhotoImport({ hasPhotos, species, onImported }: PhotoImportProps
                 and sign in.
               </li>
               <li>Click &ldquo;My media&rdquo;, then &ldquo;Export&rdquo;.</li>
-              <li>Upload the CSV here. Importing again updates your ratings.</li>
+              <li>
+                Upload the CSV here. Importing again updates your ratings and hides photos you deleted from
+                eBird, so export all of your photos, not a filtered list.
+              </li>
             </ol>
             <input ref={fileRef} type="file" accept=".csv" onChange={handleFile} className="hidden" />
             <Button size="sm" loading={busy} onClick={() => fileRef.current?.click()}>
@@ -169,6 +204,27 @@ export function PhotoImport({ hasPhotos, species, onImported }: PhotoImportProps
 
       {status && (
         <p role="status" className={`text-sm ${status.error ? "text-red-600" : "text-forest"}`}>{status.text}</p>
+      )}
+
+      {toConfirm && (
+        <div role="alert" className="rounded-xl border border-golden bg-golden/10 p-4 space-y-3 text-sm">
+          <p>
+            <span className="font-semibold">
+              {countPhotos(toConfirm.missing)} {toConfirm.missing === 1 ? "isn\u2019t" : "aren\u2019t"} in this file.
+            </span>{" "}
+            Hide {toConfirm.missing === 1 ? "it" : "them"} only if you deleted{" "}
+            {toConfirm.missing === 1 ? "it" : "them"} from eBird. If the export was filtered or cut off at 10,000
+            rows, choose Keep.
+          </p>
+          <div className="flex gap-2">
+            <Button size="sm" loading={busy} onClick={handleConfirmHide}>
+              Hide {countPhotos(toConfirm.missing)}
+            </Button>
+            <Button variant="secondary" size="sm" disabled={busy} onClick={() => setToConfirm(null)}>
+              Keep
+            </Button>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -3,6 +3,17 @@ import type { PhotoGroup, UserPhoto } from "./types";
 export type PhotoSize = 320 | 640 | 900 | 1200 | 1800 | 2400;
 
 const HIGHLIGHT_MIN_RATING = 4;
+const EXPORT_ROW_LIMIT = 10_000;
+const CONFIRM_MIN_MISSING = 5;
+const CONFIRM_MISSING_SHARE = 0.1;
+
+export function needsHideConfirmation(missing: number, total: number, fileRows: number): boolean {
+  if (missing === 0) return false;
+  return (
+    fileRows >= EXPORT_ROW_LIMIT ||
+    (missing >= CONFIRM_MIN_MISSING && missing / total > CONFIRM_MISSING_SHARE)
+  );
+}
 
 export function photoUrl(sourceId: string, size: PhotoSize): string {
   return `https://cdn.download.ams.birds.cornell.edu/api/v2/asset/${sourceId}/${size}`;

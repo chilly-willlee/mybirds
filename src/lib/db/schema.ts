@@ -9,6 +9,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import type { AdapterAccountType } from "next-auth/adapters";
+import type { MissingState } from "../photos/types";
 
 export const users = pgTable("users", {
   id: text("id")
@@ -130,6 +131,7 @@ export const userPhotos = pgTable(
     width: integer("width"),
     height: integer("height"),
     hidden: boolean("hidden").default(false).notNull(),
+    missingState: text("missing_state").$type<MissingState>(),
     isCover: boolean("is_cover").default(false).notNull(),
     createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { mode: "date" }).defaultNow().notNull(),

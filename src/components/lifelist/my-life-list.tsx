@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { MissingPhotosNotice } from "@/components/photos/missing-photos-notice";
 import { PhotoCover } from "@/components/photos/photo-cover";
 import { PhotoGallery } from "@/components/photos/photo-gallery";
 import { PhotoImport } from "@/components/photos/photo-import";
@@ -69,7 +70,7 @@ export function MyLifeList() {
   const [sort, setSort] = useState<SortOption>("newest");
   const [dateMode, setDateMode] = useState<DateMode>("first");
 
-  const { photos, groups, error: photoError, reload: reloadPhotos, update: updatePhoto } = usePhotos();
+  const { photos, groups, error: photoError, reload: reloadPhotos, update: updatePhoto, dismissMissing } = usePhotos();
   const [gallery, setGallery] = useState<{ key: string } | null>(null);
   const closeGallery = useCallback(() => setGallery(null), []);
 
@@ -190,6 +191,11 @@ export function MyLifeList() {
       </div>
 
       <PhotoImport hasPhotos={photos.length > 0} species={allSpecies} onImported={reloadPhotos} />
+      <MissingPhotosNotice
+        photos={groups.hidden.filter((p) => p.missingState === "hidden")}
+        onShowAgain={(sourceId) => updatePhoto(sourceId, { hidden: false })}
+        onDismiss={dismissMissing}
+      />
       {photoError && <p className="text-sm text-red-600">{photoError}</p>}
 
       {/* Import status line */}

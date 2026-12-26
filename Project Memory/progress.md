@@ -69,6 +69,10 @@
 - `photos/carousel.tsx` holds the swipe track, arrows and dots shared by the home carousel and `photo-gallery.tsx`.
 - "Don't show" saves only after the Undo window ends, or when the gallery closes or the page is hidden. This keeps Undo available for single-photo species, whose gallery unmounts once the hide is saved. Photo order is fixed while the gallery is open, so highlighting does not move the current photo.
 
+### Photos Deleted from eBird (Dec 2026)
+- Imports hide photos missing from the new CSV and list them in `missing-photos-notice.tsx` until dismissed.
+- `user_photos.missing_state` added to the production database 2026-12-26 via SQL `ALTER TABLE`.
+
 ### Performance Defaults (Dec 2026)
 - **Lookback default 7 → 3 days** (UI + API; API fallback was 14).
 - **Radius default 10 → 5 mi** (UI, API, DB column default, localStorage + existing users migrated from 10 → 5).

@@ -44,6 +44,20 @@ export function usePhotos(initialPhotos?: UserPhoto[]) {
     [reload],
   );
 
+  const dismissMissing = useCallback(async () => {
+    try {
+      const res = await fetch("/api/photos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "dismiss-missing" }),
+      });
+      if (!res.ok) throw new Error();
+      await reload();
+    } catch {
+      setError("Couldn't save that change. Please try again.");
+    }
+  }, [reload]);
+
   const groups = useMemo(() => groupPhotos(photos), [photos]);
-  return { photos, groups, error, reload, update };
+  return { photos, groups, error, reload, update, dismissMissing };
 }

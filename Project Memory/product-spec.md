@@ -426,7 +426,8 @@ eBird photos are stored in the Cornell Lab's Macaulay Library (ML).
 - **Location (decided)**: Show the eBird location name plus region, as eBird does: `Locality, County, State, Country` (e.g. "Golden Gate Park--Middle Lake, San Francisco, California, United States"). Do not store coordinates or sighting notes.
 - **Manual add**: The user can add any other ML photo by pasting its ML catalog number or URL (e.g. `ML123456789`). The user picks the species.
 - **Refresh**: "Refresh photos" walks the user through a new export and upload, which adds new photos and updates ratings. Automatic background refresh is not possible without official ML access.
-- **Removal**: The user can hide any photo, whether it was imported or added manually. Hidden photos stay hidden after a refresh.
+- **Removal**: The user can hide any photo, whether it was imported or added manually. Photos the user hides stay hidden after a refresh.
+- **Photos deleted from eBird (decided)**: Imported photos missing from a new export are hidden automatically and listed on the Life List page, each with "Show again", until the user dismisses the notice. If many are missing (at least 5 and over 10%) or the file reaches 10,000 rows, the app asks first, because the export may be filtered or cut off. Manually added photos are never auto-hidden, and "Show again" survives later imports.
 
 **ML export format** (checked 2026-12-24 against a real 437-photo export)
 

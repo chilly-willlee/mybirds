@@ -20,6 +20,9 @@ function toPositiveInt(raw: string | undefined): number | null {
   return n > 0 ? n : null;
 }
 
+const toSourceId = (row: Record<string, string>) =>
+  (row["ML Catalog Number"]?.trim() ?? "").replace(/^ML/i, "");
+
 function toPhoto(row: Record<string, string>): PhotoInput | null {
   const get = (key: string) => row[key]?.trim() ?? "";
   const scientificName = get("Scientific Name");
@@ -28,7 +31,7 @@ function toPhoto(row: Record<string, string>): PhotoInput | null {
   const location = ["Locality", "County", "State", "Country"].map(get).filter(Boolean).join(", ");
 
   const result = PhotoInputSchema.safeParse({
-    sourceId: get("ML Catalog Number").replace(/^ML/i, ""),
+    sourceId: toSourceId(row),
     commonName: get("Common Name"),
     scientificName,
     parentScientificName,
@@ -61,12 +64,15 @@ export function parsePhotoCsv(csvText: string): PhotoParseResult {
   }
 
   const photos = new Map<string, PhotoInput>();
+  const sourceIds = new Set<string>();
   let skippedRows = 0;
   for (const row of data) {
+    const sourceId = toSourceId(row);
+    if (/^\d{1,15}$/.test(sourceId)) sourceIds.add(sourceId);
     const photo = row["Format"]?.trim() === "Photo" ? toPhoto(row) : null;
     if (photo) photos.set(photo.sourceId, photo);
     else skippedRows++;
   }
 
-  return { photos: [...photos.values()], skippedRows };
+  return { photos: [...photos.values()], sourceIds: [...sourceIds], skippedRows };
 }

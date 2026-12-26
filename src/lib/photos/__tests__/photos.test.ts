@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { formatPhotoDate, groupPhotos, parseCatalogNumber, pickHighlights } from "../photos";
+import { formatPhotoDate, groupPhotos, needsHideConfirmation, parseCatalogNumber, pickHighlights } from "../photos";
 import type { UserPhoto } from "../types";
 
 function photo(sourceId: string, overrides: Partial<UserPhoto> = {}): UserPhoto {
@@ -19,6 +19,7 @@ function photo(sourceId: string, overrides: Partial<UserPhoto> = {}): UserPhoto 
     width: null,
     height: null,
     hidden: false,
+    missingState: null,
     isCover: false,
     onLifeList: true,
     ...overrides,
@@ -110,4 +111,17 @@ describe("parseCatalogNumber", () => {
 
 it("formats dates without shifting the day", () => {
   expect(formatPhotoDate("2026-12-24")).toBe("Dec 24, 2026");
+});
+
+describe("needsHideConfirmation", () => {
+  it.each([
+    [0, 100, 10_000, false],
+    [4, 10, 6, false],
+    [10, 100, 90, false],
+    [11, 100, 89, true],
+    [5, 10, 5, true],
+    [1, 20_000, 10_000, true],
+  ])("%i missing of %i with %i file rows: %s", (missing, total, fileRows, expected) => {
+    expect(needsHideConfirmation(missing, total, fileRows)).toBe(expected);
+  });
 });

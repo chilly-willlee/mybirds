@@ -1,13 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod/v4";
 import { auth } from "@/lib/auth";
-import { addManualPhoto, getUserPhotos, importPhotos } from "@/lib/db/photos";
+import {
+  addManualPhoto,
+  dismissMissingPhotos,
+  getUserPhotos,
+  hideMissingPhotos,
+  importPhotos,
+} from "@/lib/db/photos";
 import { PhotoInputSchema } from "@/lib/photos/types";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 const PostSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("import"), photos: z.array(PhotoInputSchema).min(1).max(1000) }),
   z.object({ type: z.literal("manual"), photo: PhotoInputSchema }),
+  z.object({
+    type: z.literal("hide-missing"),
+    sourceIds: z.array(PhotoInputSchema.shape.sourceId).min(1).max(50_000),
+    fileRows: z.number().int().positive(),
+    confirmed: z.boolean(),
+  }),
+  z.object({ type: z.literal("dismiss-missing") }),
 ]);
 
 export async function GET(request: NextRequest) {
@@ -39,6 +52,15 @@ export async function POST(request: NextRequest) {
   if (parsed.data.type === "import") {
     await importPhotos(session.user.id, parsed.data.photos);
     return NextResponse.json({ imported: parsed.data.photos.length });
+  }
+
+  if (parsed.data.type === "hide-missing") {
+    return NextResponse.json(await hideMissingPhotos(session.user.id, parsed.data));
+  }
+
+  if (parsed.data.type === "dismiss-missing") {
+    await dismissMissingPhotos(session.user.id);
+    return NextResponse.json({ ok: true });
   }
 
   const added = await addManualPhoto(session.user.id, parsed.data.photo);

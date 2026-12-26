@@ -37,6 +37,13 @@ describe("parsePhotoCsv", () => {
     expect(text).not.toContain("Private, note");
   });
 
+  it("lists catalog numbers of rows it could not import", () => {
+    const [header, row] = csv.split("\n");
+    const result = parsePhotoCsv([header, row.replace("Test Birder", "")].join("\n"));
+    expect(result.photos).toHaveLength(0);
+    expect(result.sourceIds).toEqual(["900000001"]);
+  });
+
   it("rejects other CSV files", () => {
     expect(() => parsePhotoCsv("Row #,Common Name\n1,Robin")).toThrow("Macaulay Library");
   });

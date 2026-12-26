@@ -1,8 +1,9 @@
 import "server-only";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { getDb } from ".";
 import { lifeListEntries, userPhotos } from "./schema";
-import type { PhotoInput, UserPhoto } from "../photos/types";
+import { needsHideConfirmation } from "../photos/photos";
+import type { MissingPhotosResult, PhotoInput, UserPhoto } from "../photos/types";
 
 const BATCH_SIZE = 500;
 
@@ -40,6 +41,7 @@ export async function getUserPhotos(userId: string): Promise<UserPhoto[]> {
     width: r.width,
     height: r.height,
     hidden: r.hidden,
+    missingState: r.missingState,
     isCover: r.isCover,
     onLifeList: lifeList.has(r.parentScientificName),
   }));
@@ -73,10 +75,60 @@ export async function importPhotos(userId: string, photos: PhotoInput[]): Promis
           photographer: sql`excluded.photographer`,
           width: sql`excluded.width`,
           height: sql`excluded.height`,
+          hidden: sql`case when ${userPhotos.missingState} in ('hidden', 'dismissed') then false else ${userPhotos.hidden} end`,
+          missingState: null,
           updatedAt: new Date(),
         },
       });
   }
+}
+
+export async function hideMissingPhotos(
+  userId: string,
+  exported: { sourceIds: string[]; fileRows: number; confirmed: boolean },
+): Promise<MissingPhotosResult> {
+  const db = getDb();
+  const visible = await db
+    .select({ sourceId: userPhotos.sourceId, missingState: userPhotos.missingState })
+    .from(userPhotos)
+    .where(
+      and(
+        eq(userPhotos.userId, userId),
+        eq(userPhotos.source, "macaulay"),
+        eq(userPhotos.addedBy, "import"),
+        eq(userPhotos.hidden, false),
+      ),
+    );
+
+  const inExport = new Set(exported.sourceIds);
+  const missing = visible
+    .filter((p) => p.missingState !== "kept" && !inExport.has(p.sourceId))
+    .map((p) => p.sourceId);
+
+  if (!exported.confirmed && needsHideConfirmation(missing.length, visible.length, exported.fileRows)) {
+    return { missing: missing.length, needsConfirmation: true };
+  }
+
+  for (let i = 0; i < missing.length; i += BATCH_SIZE) {
+    await db
+      .update(userPhotos)
+      .set({ hidden: true, isCover: false, missingState: "hidden", updatedAt: new Date() })
+      .where(
+        and(
+          eq(userPhotos.userId, userId),
+          eq(userPhotos.source, "macaulay"),
+          inArray(userPhotos.sourceId, missing.slice(i, i + BATCH_SIZE)),
+        ),
+      );
+  }
+  return { missing: missing.length, needsConfirmation: false };
+}
+
+export async function dismissMissingPhotos(userId: string): Promise<void> {
+  await getDb()
+    .update(userPhotos)
+    .set({ missingState: "dismissed" })
+    .where(and(eq(userPhotos.userId, userId), eq(userPhotos.missingState, "hidden")));
 }
 
 export async function addManualPhoto(userId: string, photo: PhotoInput): Promise<boolean> {
@@ -95,7 +147,13 @@ export async function setPhotoHidden(
 ): Promise<boolean> {
   const updated = await getDb()
     .update(userPhotos)
-    .set({ hidden, updatedAt: new Date(), ...(hidden ? { isCover: false } : {}) })
+    .set({
+      hidden,
+      updatedAt: new Date(),
+      ...(hidden
+        ? { isCover: false }
+        : { missingState: sql`case when ${userPhotos.missingState} is not null then 'kept' end` }),
+    })
     .where(ownPhoto(userId, sourceId))
     .returning({ sourceId: userPhotos.sourceId });
   return updated.length > 0;

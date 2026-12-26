@@ -122,7 +122,9 @@ The parser always places the CSV date in `firstObservation`; the upload route sw
 
 - `lib/photos/csv-parser.ts` parses the ML export **in the browser**; only the needed fields are sent, in batches of 1,000 (Vercel caps request bodies at 4.5 MB). Coordinates and sighting notes never leave the browser.
 - `user_photos` is separate from `life_list_entries` because life list uploads delete and re-insert that table. Photos join by `parent_scientific_name` = life list `scientific_name`.
-- The composite primary key (`user_id`, `source`, `source_id`) lets `importPhotos` use `onConflictDoUpdate`. Re-imports update ratings and details but never touch `hidden` or `is_cover`. Photos missing from a later export are kept.
+- The composite primary key (`user_id`, `source`, `source_id`) lets `importPhotos` use `onConflictDoUpdate`. Re-imports update ratings and details but never touch `is_cover` or photos the user hid.
+- After all import batches, `hideMissingPhotos` hides visible CSV-imported photos whose catalog numbers are not in the file. Manually added photos are skipped. It asks for confirmation when at least 5 photos and more than 10% are missing, or when the file has 10,000+ rows (eBird's export limit).
+- `user_photos.missing_state`: `hidden` (auto-hidden, notice showing), `dismissed` (auto-hidden, notice dismissed), `kept` (user chose "Show again"; never auto-hidden while still missing), or null. An auto-hidden photo that returns in a later export is shown again.
 - `lib/photos/photos.ts` holds ranking, grouping and home page selection (4+ average, 2+ ratings, one photo per species, max 12). `is_other` marks hybrids, slashes and spuhs.
 - Images load straight from Cornell's CDN (undocumented URLs); no files are stored.
 
